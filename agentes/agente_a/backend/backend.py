@@ -5,10 +5,31 @@ from comun.backend import Backend
 
 class BackendA(Backend):
     informe = pyqtSignal(str, str)
+    detalle_informe = pyqtSignal(str, str)
     gantt = pyqtSignal(str, list, int)
     estado = pyqtSignal(str)
     listo = pyqtSignal(bool)
     confirmar_archivo = pyqtSignal()
+
+    def __init__(self, ident):
+        super().__init__(ident)
+        self.informes_recibidos = {}
+        self.registro_sesion = []
+
+    def guardar_registro(self, texto):
+        # Se conserva en el backend local de A; no se muestra como una ventana.
+        self.registro_sesion.append(texto)
+        self.registro_sesion = self.registro_sesion[-200:]
+
+    def abrir_vista(self, nombre):
+        permitidas = {"panel", "planificacion", "ambiental", "area_plan",
+                      "costos", "prevencion", "trabajadores", "directiva"}
+        if nombre not in permitidas:
+            return
+        if nombre == "planificacion":
+            self.abrir_plan()
+        else:
+            self.navegar.emit(nombre)
 
     def resumen(self):
         return "Directiva"
@@ -20,7 +41,10 @@ class BackendA(Backend):
         super().mensaje(msg)
         origen = msg["origen"]
         if origen[0] in "BCD":
-            self.informe.emit(origen[0], origen + " · " + msg["cuerpo"][:70])
+            texto = origen + " · " + msg["cuerpo"]
+            self.informes_recibidos[origen] = dict(msg)
+            self.informe.emit(origen[0], texto[:100])
+            self.detalle_informe.emit(origen[0], texto)
 
     def abrir_plan(self):
         self.estado.emit("")
@@ -57,3 +81,4 @@ class BackendA(Backend):
         self.gantt.emit(titulo, filas, total)
         if msg["accion"] != "leer":
             self.estado.emit("Plan actualizado. Al reactivar se conserva la actividad original.")
+
