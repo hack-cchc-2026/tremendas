@@ -38,6 +38,18 @@ def crear(ident, cliente=None):
     backend.montos.connect(ventana.mostrar_montos)
     backend.balance.connect(ventana.saldo.setText)
     backend.exceso.connect(ventana.cambiar_color)
+    backend.indicadores.connect(ventana.mostrar_indicadores)
+    ventana.solicitar_simulacion.connect(backend.abrir_simulacion)
+    ventana.simulacion.calcular.connect(backend.simular)
+    ventana.simulacion.invalidar.connect(backend.invalidar_simulacion)
+    informes.solicitar_analisis.connect(backend.abrir_analisis)
+    ventana.analisis.analizar.connect(backend.analizar)
+    backend.contexto_analisis.connect(ventana.analisis.mostrar_contexto)
+    backend.estado_analisis.connect(ventana.analisis.mostrar_estado)
+    ventana.informe_simulado.connect(lambda observacion: backend.abrir_informes("", observacion))
+    backend.contexto.connect(ventana.simulacion.mostrar_contexto)
+    backend.resultado.connect(ventana.simulacion.mostrar)
+    backend.error_simulacion.connect(ventana.simulacion.error)
     if cliente is not None:
         backend.solicitar.connect(cliente.enviar)
         backend.enviar.connect(cliente.enviar_senal)
@@ -53,3 +65,4 @@ def crear(ident, cliente=None):
 if __name__ == "__main__":
     from agentes.lanzar import main
     main("C")
+
