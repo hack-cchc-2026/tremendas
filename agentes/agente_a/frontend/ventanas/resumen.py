@@ -135,7 +135,8 @@ class ResumenObra(QWidget):
         self.estado_riesgo.setStyleSheet("color:#FF8782" if criticos else "color:#FFB46A" if activos else "")
 
     def mostrar_gantt(self, titulo, filas, total):
-        self.estado.setText(f"{len(filas)} etapas · {total} días" if filas else "Sin etapas activas")
+        avance = sum(fila[4] for fila in filas) / len(filas) if filas else 0
+        self.estado.setText(f"{len(filas)} etapas · {total} días · Avance medio {avance:.1f}%" if filas else "Sin etapas activas")
         self.cronograma.mostrar(filas, total)
 
     def mostrar_informe(self, rol, texto):

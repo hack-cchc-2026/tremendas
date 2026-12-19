@@ -8,19 +8,20 @@ import time
 from pathlib import Path
 
 from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QStackedWidget
+from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QStackedWidget, QComboBox
 import comun.cliente as transporte
 from comun.acceso import Inicio, Acceso
 from comun.tema_nexoobra import cargar_fuentes, marca, icono, AZUL, TURQUESA
 from agentes.lanzar import VENTANAS
-from servidor import almacen, usuarios
+from servidor import almacen, usuarios, obras
+from demo_escenarios import sembrar, etapas_demo, ESCENARIOS
 from servidor.main import Bus, Manejador
 
 ROOT = Path(__file__).resolve().parent
 CLAVE_DEMO = "DemoNexo2026!"
-CUENTAS = {"A":"demo.direccion","B1":"demo.etapa1","B2":"demo.etapa2",
-           "B3":"demo.etapa3","C":"demo.costos","D":"demo.prevencion",
+CUENTAS = {"A":"demo.direccion","C":"demo.costos","D":"demo.prevencion",
            "E1":"demo.trabajador","F":"F","0":"demo.supervision"}
+CUENTAS.update({f"B{numero}": f"demo.etapa{numero}" for _,_,numero,_,_,_,_ in etapas_demo()})
 ESTILO = """
 QWidget {background:#101216;color:#F5F7FA;font:11pt 'Poppins'}
 QLabel {background:transparent}
@@ -43,8 +44,7 @@ class ServidorLocal:
         self.bus = Bus()
         if nueva:
             with sqlite3.connect(ruta) as db:
-                db.executemany("UPDATE actividades SET nombre=?, duracion=?, atraso=?, avance=? WHERE numero=?",
-                    [("Obras preliminares",7,0,100,1),("Obra gruesa",21,2,55,2),("Instalaciones",14,0,0,3)])
+                sembrar(db)
             # Solo datos de prueba: las cuentas se crean mediante la API del servidor.
             usuarios.autenticar("F","1234",CLAVE_DEMO)
             for ident, nombre in CUENTAS.items():
@@ -52,6 +52,7 @@ class ServidorLocal:
                     continue
                 usuarios.crear("F",dict(rol=ident[0],identificador=ident,usuario=nombre,correo=nombre+"@test.invalid"))
                 usuarios.autenticar(nombre,"1234",CLAVE_DEMO)
+            obras.exportar()
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.bind(("127.0.0.1",0))
         self.sock.listen()
@@ -111,12 +112,22 @@ class Lanzador(QWidget):
         ml.addStretch()
         self.paginas.addWidget(menu)
         for tipo,titulo,opciones in [
-            ("B","Planificación",[(f"B{i}",f"Etapa {i}") for i in range(1,4)]),
+            ("B","Planificación",[]),
             ("E","Trabajadores",[("E1","Trabajador de demostración")])]:
             pagina=QWidget(); pl=QVBoxLayout(pagina); pl.setContentsMargins(0,8,0,0)
             volver=QPushButton("‹  Volver"); volver.setObjectName("secundario")
             volver.clicked.connect(lambda: self.paginas.setCurrentIndex(0));pl.addWidget(volver)
             h=QLabel(titulo);h.setObjectName("titulo");pl.addWidget(h)
+            if tipo == "B":
+                selector = QComboBox()
+                selector.setAccessibleName("Seleccionar etapa y obra")
+                selector.setStyleSheet("QComboBox {background:#242A31;color:white;padding:10px;border:1px solid #46505A;border-radius:6px}")
+                for obra, nombre, numero, etapa, _, _, _ in etapas_demo():
+                    selector.addItem(f"{nombre} · {etapa}", f"B{numero}")
+                pl.addWidget(selector)
+                abrir = self.boton("Abrir etapa seleccionada","plan",AZUL)
+                abrir.clicked.connect(lambda _, s=selector: self.abrir(s.currentData()))
+                pl.addWidget(abrir)
             for ident,nombre in opciones:
                 b=self.boton(nombre,"plan" if tipo=="B" else "personas",AZUL)
                 b.clicked.connect(lambda _, ident=ident:self.abrir(ident));pl.addWidget(b)
@@ -204,14 +215,14 @@ def prueba(app,lanzador):
         raise AssertionError("Tiempo de espera agotado")
     lanzador.botones["B"].click();assert lanzador.paginas.currentIndex()==1
     lanzador.botones["E"].click();assert lanzador.paginas.currentIndex()==2
-    for ident in CUENTAS:
+    for ident in ("A","B1","B6","B11","B16","C","D","E1","F","0"):
         login=lanzador.abrir(ident)
         esperar(login.entrar.isEnabled);login.entrar.click()
         esperar(lambda: ident in lanzador.ventanas)
     a,b,c=[lanzador.ventanas[k] for k in ["A","B1","C"]]
     esperar(lambda:b.b_plan.isEnabled() and a.b_plan.isEnabled())
     assert a.nombre_usuario.text()==CUENTAS["A"]
-    assert a.panel.cronograma.total==44
+    assert a.panel.cronograma.total==105
     b.avance.setValue(80)
     esperar(lambda:a.planificacion.tabla.item(0,3).text()=="80.0 %")
     c.presupuesto.setValue(100);c.gasto.setValue(120)
@@ -220,7 +231,7 @@ def prueba(app,lanzador):
     a.botones["directiva"].click();a.combo.setCurrentText("D")
     a.entrada.setText("Revisar acceso de prueba");a.b_enviar.click()
     esperar(lambda:not a.entrada.text())
-    print("OK: selector, autenticación de los nueve identificadores, perfil, Gantt, costos y directiva.")
+    print("OK: selector, autenticación de perfiles y etapas de cuatro obras, Gantt, costos y directiva.")
 
 
 def ejecutar(ruta,comprobar=False):
@@ -244,4 +255,4 @@ if __name__=="__main__":
     if args.prueba:
         with tempfile.TemporaryDirectory() as tmp:
             raise SystemExit(ejecutar(Path(tmp)/"prueba.db",True))
-    raise SystemExit(ejecutar(ROOT/"datos_demo"/"nexoobra_obras_demo.db"))
+    raise SystemExit(ejecutar(ROOT/"datos_demo"/"nexoobra_cuatro_obras_demo.db"))
