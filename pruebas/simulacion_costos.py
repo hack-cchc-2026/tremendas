@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory() as tmp,socket.socket() as s:
         assert "10,00%" in contenido and "4,00%" in contenido and "600.000" in contenido
         c.informes.guardar.click()
         esperar(lambda:c.informes.lista.count()==1)
-        assert "SIMULACIÓN" in c.informes.detalle.toPlainText()
+        assert "## 3. Simulación de Ganancia" in c.informes.detalle.toPlainText()
         c.volver.click();c.combo.setCurrentText("A");c.b_enviar.click()
         esperar(lambda:"10,00%" in a.vistas["costos"].texto.text())
         assert "4,00%" in a.vistas["costos"].texto.text()

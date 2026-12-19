@@ -1,5 +1,6 @@
 from .ventanas.informes import InformesCostos
 from .ventanas.simulacion import SimulacionCostos
+from .ventanas.analisis import VistaAnalisis
 from PyQt6.QtCore import pyqtSignal, QSignalBlocker, QLocale
 from PyQt6.QtWidgets import QPushButton, QMessageBox, QSizePolicy
 from comun.ventana import Ventana
@@ -53,6 +54,7 @@ class VentanaC(Ventana):
         panel_layout.insertWidget(0,marca())
         self.informes = InformesCostos(self)
         self.pila.addWidget(self.informes)
+        self.analisis=VistaAnalisis(self);self.pila.addWidget(self.analisis)
         self.simulacion = SimulacionCostos(self)
         self.pila.addWidget(self.simulacion)
         self.b_simular = QPushButton("Simular medidas de control de costos")
