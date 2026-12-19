@@ -27,6 +27,13 @@ class Planificacion(QDialog):
         super().__init__(ventana)
         self.v = ventana
         self.direccion = ventana.id == "A"
+        self.pendientes = 0
+        if not self.direccion:
+            self.campos = (ventana.duracion, ventana.atraso, ventana.avance)
+            for campo in self.campos:
+                campo.setEnabled(False)
+                campo.setKeyboardTracking(False)
+                campo.valueChanged.connect(self.guardar_panel)
         self.setWindowTitle("Carta Gantt" if self.direccion else "Metas · " + ventana.id)
         self.resize(960 if self.direccion else 590, 480)
         layout = QVBoxLayout(self)
@@ -113,30 +120,57 @@ class Planificacion(QDialog):
         if self.tabla.currentRow() >= 0:
             self.tabla.removeRow(self.tabla.currentRow())
 
+    def guardar_panel(self):
+        if not self.v.b_plan.isEnabled():
+            return
+        metas = [dict(nombre=m.nombre, avance=m.avance) for m in self.v.actividad.metas]
+        self.pendientes += 1
+        self.v.b_plan.setText("Guardando avance…")
+        self.enviar_actividad(metas)
+
     def guardar(self):
         metas = [dict(nombre=self.tabla.item(i, 0).text().strip(),
                       avance=self.tabla.cellWidget(i, 1).value()) for i in range(self.tabla.rowCount())]
+        self.enviar_actividad(metas)
+
+    def enviar_actividad(self, metas):
         self.v.plan.emit(dict(tipo="PLAN", accion="guardar", metas=metas,
                               duracion=self.v.duracion.value(), atraso=self.v.atraso.value(),
                               avance=self.v.avance.value()))
 
     def recibir(self, msg):
+        automatico = self.pendientes > 0 and (msg.get("accion") == "guardar" or "error" in msg)
+        if automatico:
+            self.pendientes -= 1
+            if self.pendientes:
+                return
         if "error" in msg:
+            if automatico:
+                self.v.b_plan.setText("Metas y plazos · Error al guardar")
+                self.v.avisar(msg["error"])
             self.estado.setText(msg["error"])
             return
         self.v.b_plan.setEnabled(True)
         self.carta = CartaGantt.desde_datos(msg["actividades"])
         if not self.direccion:
             a = self.carta.actividades[0]
+            a.reportes = self.v.actividad.reportes
             self.v.actividad = a
+            for campo in self.campos:
+                campo.blockSignals(True)
+                campo.setEnabled(True)
             self.v.duracion.setValue(a.duracion_estimada_dias or 0)
             self.v.atraso.setValue(a.atraso_dias)
             self.v.avance.setValue(round(a.avance))
+            for campo in self.campos:
+                campo.blockSignals(False)
             self.v.avance.setEnabled(not a.metas)
+            self.v.avance.setToolTip("El avance se calcula desde las metas" if a.metas else "")
             self.titulo.setText(f"{a.responsable} · {a.nombre}")
             self.v.b_plan.setText(f"Metas y plazos · {len(a.metas)} metas · {a.avance:.1f} %")
             if msg["accion"] == "guardar":
-                self.accept()
+                if not automatico:
+                    self.accept()
                 self.v.avisar("Actividad guardada")
             return
         tramos = list(self.carta.tramos())
