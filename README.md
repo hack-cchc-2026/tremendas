@@ -101,3 +101,21 @@ Fuentes: [Ley 20.879](https://www.bcn.cl/leychile/navegar?idNorma=1084262),
 Los permisos de la municipalidad deben confirmarse según comuna.
 
 Pruebas del backend: `python -m unittest discover -s tests -v`.
+
+
+## NexoObra · Diseño de escritorio del agente A
+
+El panel del administrador general cambia exclusivamente su presentación visual
+(`agentes/agente_a/frontend/ventana.py` y el logotipo local). Ejecutar el servidor
+habitual y abrir `python agentes/lanzar.py A`.
+
+- Identidad NexoObra, menú lateral, tarjetas de últimos informes de avance,
+  costos y seguridad, formulario de directivas y registro de sesión.
+- Los controles existentes (Carta Gantt, gestión RCD, destinatario y enviar
+  directiva) conservan exactamente sus señales y funciones originales.
+- **Elementos nuevos exclusivamente visuales:** logotipo, encabezado de perfil,
+  indicador «Resumen» del menú (etiqueta pasiva, no botón), títulos y contenedores
+  de tarjetas. No ejecutan acciones ni representan datos nuevos. «Sin informes»
+  se mantiene hasta recibir los reportes reales.
+- No se modifica el backend, API, protocolo, base de datos ni otras ventanas.
+  El nuevo diseño no incorpora métricas, filtros ni funciones simuladas.
