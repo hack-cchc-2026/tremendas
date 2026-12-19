@@ -7,11 +7,11 @@ import time
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from servidor import plan
+from servidor import plan, usuarios
 from servidor.almacen import informes
 import comun.protocolo as proto
 from comun.parametros import HOST, PUERTO
-from comun.permisos import puede, valido
+from comun.permisos import puede
 
 
 class Conexion:
@@ -116,10 +116,22 @@ class Manejador(threading.Thread):
         conex = None
         registrado = False
         try:
-            reg = proto.recibir(self.sock)
-            ident = str(reg.get("origen", ""))
-            if (reg.get("tipo") != "REGISTRO" or not valido(ident)):
-                proto.enviar(self.sock, {"tipo": "ERROR", "cuerpo": "Registro inválido"})
+            for intento in range(6):
+                reg = proto.recibir(self.sock)
+                usuario = str(reg.get("origen", "")).strip()
+                if reg.get("tipo") != "REGISTRO":
+                    proto.enviar(self.sock, {"tipo": "ERROR", "cuerpo": "Registro inválido"})
+                    return
+                try:
+                    autorizado = usuarios.autenticar(usuario, reg.get("clave"), reg.get("nueva"))
+                except ValueError as error:
+                    proto.enviar(self.sock, {"tipo": "ACCESO_ERROR", "cuerpo": str(error)})
+                    continue
+                if autorizado:
+                    ident = autorizado
+                    break
+                proto.enviar(self.sock, {"tipo": "CAMBIO"})
+            else:
                 return
             conex = Conexion(self.sock, ident)
             with self.bus.plan_lock:
@@ -132,13 +144,21 @@ class Manejador(threading.Thread):
                 return
             registrado = True
             print("[LOG] Se conectó " + ident)
-            conex.enviar({"tipo": "OK", "cuerpo": "Registrado como " + ident})
+            conex.enviar({"tipo": "OK", "identificador": ident, "cuerpo": "Registrado como " + ident})
             self.bus.avisar()
             if ident[0] in "AB":
                 self.bus.gestionar_plan(ident, conex, {})
             while (True):
                 msg = proto.recibir(self.sock)
-                if msg.get("tipo") == "PLAN":
+                if msg.get("tipo") == "CREAR_USUARIO":
+                    try:
+                        respuesta = usuarios.crear(ident, msg)
+                        conex.enviar(dict(tipo="USUARIO", ok=True, cuerpo=respuesta))
+                    except ValueError as error:
+                        conex.enviar(dict(tipo="USUARIO", ok=False, cuerpo=str(error)))
+                    except sqlite3.Error:
+                        conex.enviar(dict(tipo="USUARIO", ok=False, cuerpo="No se pudo guardar la cuenta."))
+                elif msg.get("tipo") == "PLAN":
                     self.bus.gestionar_plan(ident, conex, msg)
                 elif msg.get("tipo") in ("GUARDAR_INFORME", "LISTAR_INFORMES"):
                     try:

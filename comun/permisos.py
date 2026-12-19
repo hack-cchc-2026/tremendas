@@ -5,7 +5,8 @@ PERMITIDOS = {
     "B": ["A", "B", "C", "D"],
     "C": ["A", "B", "D"],
     "D": ["A", "B", "C", "E"],
-    "E": ["D"]
+    "E": ["D"],
+    "F": []
 }
 
 CON_NUMERO = ["B", "E"]
@@ -19,7 +20,7 @@ def valido(ident):
         return False
     resto = ident[1:]
     if (rol in CON_NUMERO):
-        return (resto.isdigit() and int(resto) > 0)
+        return (resto.isascii() and resto.isdigit() and len(resto) <= 9 and not resto.startswith("0"))
     return (resto == "")
 
 

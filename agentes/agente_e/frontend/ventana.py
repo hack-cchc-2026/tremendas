@@ -1,6 +1,5 @@
 from PyQt6.QtWidgets import QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout
 from .estilo import ESTILO, etiqueta, boton
-from .ventanas.inicio import InicioSesion
 from .ventanas.menu import MenuObrero
 from .ventanas.marcacion import Marcacion
 from .ventanas.asistencia import Asistencia
@@ -34,7 +33,7 @@ class VentanaE(QWidget):
         self.pila = QStackedWidget()
         layout.addWidget(self.pila, 1)
         self.vistas = {
-            "voz": Voz(), "inicio": InicioSesion(ident), "menu": MenuObrero(),
+            "voz": Voz(), "menu": MenuObrero(),
             "entrada": Marcacion("entrada"), "salida": Marcacion("salida"),
             "asistencia": Asistencia(), "categorias": Categorias(),
             "formulario": FormularioReporte(), "revision": RevisionReporte()
@@ -58,7 +57,6 @@ class VentanaE(QWidget):
         self.vistas[nombre].hora.setText(texto)
 
     def limpiar(self):
-        self.vistas["inicio"].clave.clear()
         self.vistas["formulario"].descripcion.clear()
         self.vistas["formulario"].etapa.setValue(1)
         self.vistas["revision"].mostrar_datos("", "")

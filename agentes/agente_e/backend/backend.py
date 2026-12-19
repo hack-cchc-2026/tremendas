@@ -6,7 +6,7 @@ class BackendE(QObject):
     """Simulación local de terreno. No graba ni transmite reportes."""
     pantalla = pyqtSignal(str, bool)
     aviso = pyqtSignal(str)
-    error_pin = pyqtSignal(str)
+    cerrar = pyqtSignal()
     jornada = pyqtSignal(str, bool, bool)
     asistencia = pyqtSignal(str, str)
     hora = pyqtSignal(str, str)
@@ -33,7 +33,8 @@ class BackendE(QObject):
         self.timer.timeout.connect(self.tick)
 
     def iniciar(self):
-        self.navegar("inicio")
+        self.borrador = {}
+        self.navegar("menu")
 
     def navegar(self, nombre):
         if self.actual == "voz":
@@ -43,7 +44,7 @@ class BackendE(QObject):
             self.origen_voz = self.actual
         self.actual = nombre
         if nombre == "inicio":
-            self.error_pin.emit("")
+            self.cerrar.emit()
             self.borrador = {}
             self.limpiar.emit()
         elif nombre in ("menu", "asistencia"):
@@ -55,12 +56,6 @@ class BackendE(QObject):
     def volver(self):
         anterior = {"revision": "formulario", "formulario": "categorias", "voz": self.origen_voz}
         self.navegar(anterior.get(self.actual, "menu"))
-
-    def ingresar(self, pin):
-        if pin == "1234":
-            self.navegar("menu")
-        else:
-            self.error_pin.emit("Usa el PIN de prueba 1234.")
 
     def marcar(self, tipo):
         ahora = datetime.now().replace(second=0, microsecond=0)

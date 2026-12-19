@@ -2,7 +2,7 @@ from pathlib import Path
 import sys, time, socket, tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from agentes.lanzar import QApplication, Cliente, VENTANAS
-from servidor import almacen
+from servidor import almacen, usuarios
 from servidor.main import Bus, Manejador
 import comun.cliente as transporte
 app=QApplication([])
@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
     ventanas=[]
     try:
         for ident in ('A','B1','C','D','E1'):
+            usuarios.crear("F",dict(rol=ident[0],correo=ident+"@test.invalid",identificador=ident))
             c=Cliente(ident)
             v=VENTANAS[ident[0]](ident,c)
             ventanas.append(v)
@@ -30,6 +31,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
             v.show()
             c.start()
             Manejador(s.accept()[0],bus).start()
+            c.enviar(dict(tipo="REGISTRO",origen=ident,clave="1234",nueva="Prueba-local-567"))
             esperar(lambda: ident in bus.conex)
         a,b,c,d,e=ventanas
         print("OK inicio y registro")
@@ -66,10 +68,6 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
             v.volver.click()
         print('OK informes en SQLite')
         w=e.vistas
-        for pin in ['0000','1234']:
-            w['inicio'].clave.setText(pin)
-            w['inicio'].entrar.click()
-            assert (e.pila.currentWidget()==w['menu'])==(pin=='1234')
         for tipo in ('entrada','salida'):
             getattr(w['menu'],tipo).click()
             w[tipo].confirmar.emit(tipo)
@@ -84,7 +82,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         assert e.pila.currentWidget()==w['revision']
         w['revision'].confirmar.emit()
         assert e.pila.currentWidget()==w['menu']
-        print("OK PIN, asistencia, voz y reporte local")
+        print("OK asistencia, voz y reporte local")
     finally:
         for cli in clientes:
             cli.desconectar()

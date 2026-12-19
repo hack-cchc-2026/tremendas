@@ -6,30 +6,46 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from PyQt6.QtWidgets import QApplication
 
 from comun.cliente import Cliente
-from comun.permisos import valido
+from comun.acceso import Inicio, Acceso
+from agentes.agente_f.main import crear as crear_f
 from agentes.agente_a.main import crear as crear_a
 from agentes.agente_b.main import crear as crear_b
 from agentes.agente_c.main import crear as crear_c
 from agentes.agente_d.main import crear as crear_d
 from agentes.agente_e.main import crear as crear_e
 
-VENTANAS = {"A": crear_a, "B": crear_b, "C": crear_c, "D": crear_d, "E": crear_e}
+VENTANAS = {"A": crear_a, "B": crear_b, "C": crear_c, "D": crear_d, "E": crear_e, "F": crear_f}
 
 
 def main(predeterminado=None):
-    if predeterminado and len(sys.argv) == 1:
-        sys.argv.append(predeterminado)
-    if (len(sys.argv) != 2 or not valido(sys.argv[1].upper())):
-        print("Uso: python lanzar.py <id>   (A, B1, B2, C, D, E1, E2...)")
-        sys.exit(1)
-
-    ident = sys.argv[1].upper()
+    ident = sys.argv[1] if len(sys.argv) > 1 else predeterminado or ""
     app = QApplication([])
 
     cliente = Cliente(ident)
-    ventana = VENTANAS[ident[0]](ident, cliente)
+    login = Inicio(ident)
+    acceso = Acceso(ident)
+    login.ingresar.connect(acceso.ingresar)
+    login.guardar.connect(acceso.guardar)
+    acceso.solicitar.connect(cliente.enviar)
+    acceso.ocupado.connect(login.bloquear)
+    acceso.error.connect(login.estado.setText)
+    acceso.cambiar.connect(login.mostrar_cambio)
+    cliente.senal_acceso.connect(acceso.respuesta)
+    cliente.senal_estado.connect(login.estado.setText)
+    cliente.senal_listo.connect(lambda: login.bloquear(False))
+    cliente.finished.connect(lambda: login.bloquear(True))
+
+    def abrir(codigo):
+        cliente.id = codigo
+        app.ventana = VENTANAS[codigo[0]](codigo, cliente)
+        cliente.finished.connect(app.ventana.close)
+        app.ventana.show()
+        login.accept()
+
+    acceso.aceptado.connect(abrir)
+    login.rejected.connect(app.quit)
     cliente.start()
-    ventana.show()
+    login.show()
     resultado = app.exec()
     cliente.desconectar()
     cliente.wait()

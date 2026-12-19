@@ -1,12 +1,13 @@
 import json
 import sqlite3
 from contextlib import closing
-from servidor import almacen
+from servidor import almacen, usuarios
 from comun.modelos import CartaGantt
 
 
 def iniciar():
     with closing(sqlite3.connect(almacen.RUTA)) as db, db:
+        db.execute("PRAGMA foreign_keys = ON")
         db.executescript("""
             CREATE TABLE IF NOT EXISTS actividades(
                 numero INTEGER PRIMARY KEY, nombre TEXT NOT NULL,
@@ -21,6 +22,7 @@ def iniciar():
                 datos TEXT NOT NULL, fecha TEXT DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE IF NOT EXISTS obreros(id TEXT PRIMARY KEY, datos TEXT);
         """)
+        usuarios.iniciar(db)
         if not db.execute("SELECT 1 FROM actividades").fetchone():
             db.executemany("INSERT INTO actividades(numero,nombre) VALUES (?,?)",
                            [(i, f"Etapa B{i}") for i in range(1, 4)])

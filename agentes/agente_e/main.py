@@ -16,7 +16,7 @@ def crear(ident, cliente=None):
     voz = vistas["voz"]
     formulario = vistas["formulario"]
     ventana.volver.clicked.connect(backend.volver)
-    vistas["inicio"].ingresar.connect(backend.ingresar)
+    backend.cerrar.connect(ventana.close)
     vistas["menu"].navegar.connect(backend.navegar)
     vistas["entrada"].confirmar.connect(backend.marcar)
     vistas["salida"].confirmar.connect(backend.marcar)
@@ -33,7 +33,6 @@ def crear(ident, cliente=None):
     backend.hora.connect(ventana.mostrar_hora)
     backend.jornada.connect(vistas["menu"].mostrar_jornada)
     backend.asistencia.connect(vistas["asistencia"].mostrar_registro)
-    backend.error_pin.connect(vistas["inicio"].error.setText)
     backend.error.connect(formulario.error.setText)
     backend.categoria.connect(formulario.titulo.setText)
     backend.revision.connect(vistas["revision"].mostrar_datos)
