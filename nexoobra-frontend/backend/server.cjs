@@ -40,9 +40,9 @@ function createServer({file=path.join(__dirname,'.data','snapshot.json'),apiKey=
    if(route.startsWith('/api/'))return json(res,404,{error:'Ruta no disponible.'});
    if(req.method!=='GET')return json(res,405,{error:'Método no permitido.'});
    const name=route==='/'?'index.html':route.slice(1);
-   if(!/^[a-zA-Z0-9_.-]+$/.test(name)||!['.html','.css','.js'].includes(path.extname(name)))return json(res,404,{error:'No encontrado.'});
+   if(!/^[a-zA-Z0-9_.-]+$/.test(name)||!['.html','.css','.js','.png','.ico'].includes(path.extname(name)))return json(res,404,{error:'No encontrado.'});
    const target=path.join(publicDir,name);if(!fs.existsSync(target))return json(res,404,{error:'No encontrado.'});
-   res.writeHead(200,{'Content-Type':{'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'}[path.extname(name)],'X-Content-Type-Options':'nosniff'});fs.createReadStream(target).pipe(res);
+   res.writeHead(200,{'Content-Type':{'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.ico':'image/x-icon'}[path.extname(name)],'X-Content-Type-Options':'nosniff'});fs.createReadStream(target).pipe(res);
   }catch(e){if(!res.headersSent)json(res,e.status||502,{error:e.status?e.message:'Error de conexión o procesamiento. Intenta nuevamente.'});else res.end()}
  });
 }
