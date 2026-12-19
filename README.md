@@ -166,3 +166,19 @@ del protocolo no cambian; las cuentas ficticias solo se crean en una base demo n
 **Límites:** se conserva el modelo secuencial de etapas existente, con días relativos (no calendario laboral ni dependencias CPM). No se desplazan etapas posteriores ya iniciadas ni se aprueban cronogramas con duraciones sin estimar. La previsión depende del plazo reportado por el responsable, no de una fórmula de productividad ni de IA. No se asignan trabajadores, no se reinicia la obra ni se envían directivas de forma automática. Los reportes de dotación siguen siendo manuales y las propuestas viven en la sesión de A; las revisiones aprobadas sí persisten. El servidor migra la base existente sin eliminar datos.
 
 Prueba: `python pruebas/reprogramacion_gantt.py` (motor, socket B→A, permisos, vista previa, aprobación, persistencia, conflicto de versión, recuperación y aislamiento por obra).
+
+
+### Demo de cuatro obras
+
+Abrir `Abrir_NexoObra.bat` (o `python demo.py`). La nueva base local `datos_demo/nexoobra_cuatro_obras_demo.db` se inicializa una sola vez y conserva cambios; la base demo anterior no se reemplaza. Selecciona una obra desde Dirección o Supervisión. En Planificación selecciona obra y etapa.
+
+| Obra ficticia | Avance medio inicial | Escenario |
+|---|---:|---|
+| Edificio Los Alerces | 5% | Obras preliminares en ejecución |
+| Condominio Parque Norte | 25% | Fundaciones en curso, 4 días de atraso |
+| Centro Logístico Cordillera | 75% | Instalaciones en curso, 3 días de atraso |
+| Centro Comunitario La Plaza | 100% | Obra finalizada, 2 días de atraso histórico |
+
+El avance es el promedio simple de las cinco etapas, no una ponderación financiera. El cronograma es relativo y los datos son ficticios. Los costos, incidentes y dotación no se precargan como indicadores reales. Las cuentas demo B1 a B20 corresponden a etapas distintas; cada obra dispone de cinco etapas. Este cambio no modifica las bases reales ni las reglas de autorización. 
+
+Prueba de datos: `python pruebas/demo_escenarios.py`.
