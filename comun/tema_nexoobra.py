@@ -38,6 +38,12 @@ def icono(tipo, color=TURQUESA, tam=28):
                 path.cubicTo(24.1,9,22.9,16.8,18.1,17)
                 path.cubicTo(15.1,17,13.8,14,12,12)
             p.drawPath(path)
+    elif tipo == "usuario":
+        ellipse(8,3,8,8)
+        p.drawArc(4,11,16,14,0,180*16)
+    elif tipo == "ojo":
+        path=QPainterPath();path.moveTo(2,12);path.quadTo(12,0,22,12);path.quadTo(12,24,2,12);p.drawPath(path)
+        ellipse(9,9,6,6)
     elif tipo == "inicio":
         line(3,11,12,3);line(12,3,21,11);line(5,10,5,21);line(19,10,19,21);line(5,21,19,21)
     elif tipo == "plan":

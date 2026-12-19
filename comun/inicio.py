@@ -1,6 +1,7 @@
 from pathlib import Path
 from PyQt6.QtCore import Qt, QSize, pyqtSignal
 from PyQt6.QtGui import QPixmap, QIcon
+from comun.tema_nexoobra import cargar_fuentes, icono
 from PyQt6.QtWidgets import (QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout,
                              QStackedWidget, QWidget, QHBoxLayout, QToolButton, QSizePolicy)
 
@@ -13,7 +14,7 @@ class Campo(QWidget):
         self.editor.setAccessibleName(nombre)
         self.editor.setMaxLength(256 if secreto else 40)
         self.etiqueta = QLabel(nombre, self)
-        self.etiqueta.setStyleSheet("background:black; padding:0 6px; font-size:15px")
+        self.etiqueta.setStyleSheet("background:black; padding:0 6px; font:14px 'Poppins'")
         self.etiqueta.adjustSize()
         self.etiqueta.move(18, 0)
         self.etiqueta.setBuddy(self.editor)
@@ -22,7 +23,7 @@ class Campo(QWidget):
             self.editor.setTextMargins(0,0,38,0)
             self.ojo = QToolButton(self)
             self.ojo.setCheckable(True)
-            self.ojo.setIcon(QIcon(arte.copy(420,530,44,36)))
+            self.ojo.setIcon(icono("ojo","#C5CED8",30))
             self.ojo.setIconSize(QSize(30,25))
             self.ojo.setFixedSize(38,38)
             self.ojo.toggled.connect(self.visibilidad)
@@ -30,7 +31,8 @@ class Campo(QWidget):
         else:
             self.editor.setTextMargins(32,0,0,0)
             self.icono = QLabel(self)
-            self.icono.setPixmap(arte.copy(113,425,37,41).scaledToHeight(27,Qt.TransformationMode.SmoothTransformation))
+            self.icono.setPixmap(icono("usuario","#C5CED8",28).pixmap(28,28))
+            self.icono.setStyleSheet("background:transparent")
             self.icono.move(15,27)
 
     def visibilidad(self, visible):
@@ -40,6 +42,8 @@ class Campo(QWidget):
         self.ojo.setToolTip(ayuda)
 
     def resizeEvent(self, event):
+        self.etiqueta.adjustSize()
+        self.etiqueta.resize(self.etiqueta.sizeHint().width()+10,self.etiqueta.sizeHint().height())
         self.editor.setGeometry(0,10,self.width(),59)
         if hasattr(self,"ojo"):
             self.ojo.move(self.width()-49,21)
@@ -51,26 +55,27 @@ class Inicio(QDialog):
 
     def __init__(self, ident="", movil=False):
         super().__init__()
+        cargar_fuentes()
         self.setWindowTitle("NexoObra · Iniciar sesión")
         self.setStyleSheet("""
-            QDialog, QWidget {background:black; color:white; font:16px 'Segoe UI'}
-            QLineEdit {padding:0 14px; border:1px solid #c2c6c8; border-radius:13px; font-size:18px}
-            QLineEdit:focus {border:2px solid #35cfb7}
-            QPushButton {background:#007f75; font:bold 19px 'Segoe UI'; border:none; border-radius:28px}
-            QPushButton:hover {background:#009384}
-            QPushButton:disabled {background:#17403d; color:#b6cfca}
-            QPushButton#ayuda {background:black;color:#8af1dd;font:17px 'Segoe UI'}
+            QDialog, QWidget {background:black; color:#F5F7FA; font:15px 'Poppins'}
+            QLineEdit {padding:0 14px; background:#151A20; border:1px solid #9AA6B2; border-radius:13px; font-size:16px}
+            QLineEdit:focus {border:2px solid #33E2CA}
+            QPushButton {background:#33E2CA; color:#071B29; font:bold 17px 'Poppins'; border:none; border-radius:28px}
+            QPushButton:hover {background:#55A9FF}
+            QPushButton:disabled {background:#293D43; color:#A1B6B8}
+            QPushButton#ayuda {background:black;color:#33E2CA;font:15px 'Poppins'}
             QPushButton#ayuda:hover {text-decoration:underline}
-            QToolButton {border:none;border-radius:10px}
+            QToolButton {background:transparent;border:none;border-radius:10px}
             QToolButton:checked {border-bottom:2px solid #8af1dd}
             QPushButton:focus,QToolButton:focus {border:1px solid #84ffe7}
             QLabel#estado {color:#ffbcaa; font-size:14px}
         """)
         self.movil = movil or (ident.upper().startswith("E") and ident[1:].isdigit())
-        arte = QPixmap(str(Path(__file__).with_name("nexo-login.png")))
+        arte = QPixmap(str(Path(__file__).with_name("nexo-login-oscuro.png")))
         # Regiones del diseño aprobado. Los controles y el texto del formulario son nativos.
-        self.logo = arte.copy(98,211,252,49)
-        self.edificio = arte.copy(504,178,568,678)
+        self.logo = arte.copy(90,166,365,62)
+        self.edificio = arte.copy(675,48,750,940)
         self.raiz = QHBoxLayout(self)
         self.raiz.setSpacing(0)
         self.formulario = QWidget()
@@ -163,7 +168,7 @@ class Inicio(QDialog):
         alineacion = Qt.AlignmentFlag.AlignCenter if vertical else Qt.AlignmentFlag.AlignLeft
         self.marca.setAlignment(alineacion)
         self.titulo.setAlignment(alineacion)
-        self.titulo.setStyleSheet("font:bold %dpx 'Segoe UI'" % (30 if vertical else 37))
+        self.titulo.setStyleSheet("font:bold %dpx 'Poppins'" % (27 if vertical else 34))
         suave = Qt.TransformationMode.SmoothTransformation
         self.marca.setPixmap(self.logo.scaledToWidth(194 if vertical else 244,suave))
         if vertical:

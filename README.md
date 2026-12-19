@@ -133,3 +133,11 @@ del protocolo no cambian; las cuentas ficticias solo se crean en una base demo n
   Las cuentas demo son ficticias y no se deben utilizar en producción.
 - Pruebas: `python demo.py --prueba`, `python pruebas/test_agente_a.py`,
   `python pruebas/acceso.py`, `python pruebas/integracion_agentes.py`.
+
+### Inicio de sesión · identidad visual
+
+El acceso conserva los métodos y señales de autenticación y cambio de contraseña.
+Adopta Poppins, los tonos azul brillante y turquesa, y la ilustración 3D de la
+propuesta aprobada. La interfaz continúa adaptándose a la vista móvil.
+La recuperación de contraseña sigue remitiendo a administración; no se agrega un
+servicio de correo ni se modifican permisos, contraseñas o el servidor.
