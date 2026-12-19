@@ -11,6 +11,7 @@ class Cliente(QThread):
     senal_mensaje = pyqtSignal(dict)
     senal_conectados = pyqtSignal(list)
     senal_plan = pyqtSignal(dict)
+    senal_rcd = pyqtSignal(dict)
     senal_informes = pyqtSignal(dict)
     senal_estado = pyqtSignal(str)
 
@@ -39,6 +40,8 @@ class Cliente(QThread):
                 self.senal_conectados.emit(msg.get("cuerpo", []).copy())
             elif tipo == "PLAN":
                 self.senal_plan.emit(msg)
+            elif tipo == "RCD":
+                self.senal_rcd.emit(msg)
             elif tipo == "INFORMES":
                 self.senal_informes.emit(msg)
             elif (tipo == "SENAL"):
@@ -64,3 +67,4 @@ class Cliente(QThread):
         except OSError:
             pass
         self.sock.close()
+

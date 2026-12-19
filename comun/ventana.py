@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QLineEdit, QPushButton,
 from comun.planificacion import Planificacion
 from comun import modelos
 from comun.informes import Informes
+from comun.ventana_rcd import PanelRCD
 from comun.parametros import SEGUNDOS_ALERTA
 from comun.permisos import puede
 
@@ -61,6 +62,11 @@ class Ventana(QWidget):
             self.b_informes.setEnabled(False)
             self.b_informes.clicked.connect(self.informes.abrir)
             layout.addWidget(self.b_informes)
+        self.rcd = PanelRCD(self)
+        self.b_rcd = QPushButton("Gestión ambiental · RCD")
+        self.b_rcd.setEnabled(False)
+        self.b_rcd.clicked.connect(self.rcd.abrir)
+        layout.addWidget(self.b_rcd)
         self.combo = QComboBox()
         self.entrada = QLineEdit()
         self.entrada.setPlaceholderText(self.detalle)
@@ -165,6 +171,7 @@ class Ventana(QWidget):
         self.entrada.clear()
 
     def recibir_conectados(self, lista):
+        self.b_rcd.setEnabled(True)
         if self.id[0] in "BCD":
             self.b_informes.setEnabled(True)
         actual = self.combo.currentText()
@@ -188,6 +195,8 @@ class Ventana(QWidget):
         self.log.appendPlainText(texto)
 
     def desconectado(self):
+        self.b_rcd.setEnabled(False)
+        self.rcd.close()
         if self.id[0] in "AB":
             self.b_plan.setEnabled(False)
             self.planificacion.close()
@@ -198,3 +207,4 @@ class Ventana(QWidget):
         self.combo.clear()
         self.b_enviar.setEnabled(False)
         self.texto_estado.setText("Sin conexión · Revisa el servidor y vuelve a abrir la ventana")
+

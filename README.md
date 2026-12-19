@@ -66,3 +66,38 @@ construccion/
         └── frontend/
             ├── main.py
             └── ventana.py      # Formulario simple de reporte
+
+
+## NexoObra · Gestión ambiental (RCD)
+
+Desde cualquier ventana conectada, abrir **Gestión ambiental · RCD**. La información se conserva
+en SQLite en el servidor (una obra activa, como la planificación actual); actualizar para ver cambios.
+
+- A (dirección): configura comuna, superficie y tipo de edificación, aplicabilidad NCh 3562,
+  referencia al plan y permisos municipales; visualiza volumen, masa anual, valorización y costos.
+- B (planificación): registra los lotes de su etapa, y consulta el avance ambiental compartido.
+- C (costos): registra costos reales de gestión por lote y su justificación documental.
+- D (prevención): registra y revisa clasificación, masa y destino. El retiro externo requiere
+  gestor/sitio, referencia de autorización y comprobante de recepción. Se trata de control
+  documental manual; no verifica autenticidad ni autoriza transporte.
+- E (terreno): informa residuos y revisa el estado de sus propios reportes.
+
+**Reglas del prototipo:** referencia de generación = superficie × 0,26 m³/m² (altura)
+o × 0,21 m³/m² (extensión); no es un límite legal. Las alertas anuales usan masas medidas,
+sin convertir volúmenes a toneladas automáticamente. Clasificación pendiente o masa ausente
+dejan la evaluación incompleta. DS 1 art. 25: más de 12 t/año sujetas a su régimen (declaración
+anual al 30 de marzo siguiente); DS 148 art. 25: más de 12 kg/año tóxicos agudos o más de
+12 t/año de otros residuos peligrosos (plan ante autoridad sanitaria). Confirmar obligaciones
+por establecimiento, permisos, contrato/RCA y reglas específicas con el responsable.
+El formulario no constituye un plan completo ni emite declaraciones a RETC/SINADER o SIDREP.
+Registrar un lote una sola vez; la revisión actualiza ese lote, evitando duplicar volumen.
+El sistema no sustituye segregación, controles de transporte y comprobación oficial de destinos.
+
+Fuentes: [Ley 20.879](https://www.bcn.cl/leychile/navegar?idNorma=1084262),
+[DS 148/2003](https://www.bcn.cl/leychile/navegar?idNorma=226458),
+[DS 1/2013](https://www.bcn.cl/leychile/navegar?idNorma=1050536),
+[NCh 3562, referencia MOP](https://aeropuertos.mop.gob.cl/uploads/sites/10/2025/01/Anexo-N%C2%B01-ETG-45-Plan-de-Gestion-de-Residuos-en-Obra.pdf),
+[estudio CChC 2020](https://catalogo.extension.cchc.cl/documentos/documentos/45117-2.pdf).
+Los permisos de la municipalidad deben confirmarse según comuna.
+
+Pruebas del backend: `python -m unittest discover -s tests -v`.
