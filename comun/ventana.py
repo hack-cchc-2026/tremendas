@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QLineEdit, QPushButton,
 from comun.parametros import SEGUNDOS_ALERTA
 from comun.tema_nexoobra import cargar_fuentes, ESTILO_BASE
 from comun.menu_lateral import MenuLateral
+from comun.perfil_usuario import PerfilUsuario
 
 
 class Ventana(QWidget):
@@ -36,7 +37,9 @@ class Ventana(QWidget):
         titulo.setObjectName("titulo")
         encabezado.addWidget(titulo)
         encabezado.addStretch()
-        encabezado.addWidget(QLabel(f"{ident} · {self.titulo}"))
+        cargo = {"C":"Jefe de costos", "D":"Jefe de prevención"}.get(ident[0], self.titulo)
+        self.perfil_usuario = PerfilUsuario(cargo, ident)
+        encabezado.addWidget(self.perfil_usuario)
         self.volver = self.menu.agregar("panel", "Resumen", "inicio")
         contenedor.addWidget(cabecera)
         self.pila = QStackedWidget()
@@ -99,6 +102,9 @@ class Ventana(QWidget):
         self.b_enviar.clicked.connect(self.emitir_mensaje)
         self.entrada.returnPressed.connect(self.b_enviar.click)
         self.menu.activar("panel")
+
+    def mostrar_perfil(self, nombre):
+        self.perfil_usuario.mostrar(nombre)
 
     def mostrar_vista(self, nombre):
         vista = getattr(self, nombre)

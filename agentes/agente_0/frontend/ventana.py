@@ -1,9 +1,10 @@
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QVBoxLayout, QHBoxLayout,
-                             QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget)
+                             QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QFrame)
 from agentes.agente_a.frontend.ventanas.resumen import Cronograma
 from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes, leyenda_gantt
 from comun.menu_lateral import MenuLateral
+from comun.perfil_usuario import PerfilUsuario
 
 
 class Ventana0(QWidget):
@@ -28,17 +29,24 @@ class Ventana0(QWidget):
         exterior.addLayout(raiz,1)
         raiz.setContentsMargins(28,24,28,18)
         raiz.setSpacing(12)
-        cabecera = QHBoxLayout()
+        marco = QFrame()
+        marco.setObjectName("header")
+        cabecera = QHBoxLayout(marco)
+        cabecera.setContentsMargins(12,10,12,10)
         titulo = QLabel("Supervisión de obras")
         titulo.setObjectName("titulo")
         cabecera.addWidget(titulo)
         cabecera.addStretch()
-        cabecera.addWidget(QLabel("Obra"))
+        self.perfil_usuario = PerfilUsuario("Director general", "0")
+        cabecera.addWidget(self.perfil_usuario)
+        raiz.addWidget(marco)
+        fila_obra = QHBoxLayout()
+        fila_obra.addWidget(QLabel("Obra"))
         self.obras = QComboBox()
         self.obras.setMinimumWidth(255)
         self.obras.activated.connect(lambda _: self.seleccionar.emit(self.obras.currentData()))
-        cabecera.addWidget(self.obras)
-        raiz.addLayout(cabecera)
+        fila_obra.addWidget(self.obras,1)
+        raiz.addLayout(fila_obra)
         self.resumen = QLabel("Cargando obras…")
         self.resumen.setObjectName("dato")
         raiz.addWidget(self.resumen)
@@ -83,6 +91,9 @@ class Ventana0(QWidget):
         self.estado = QLabel()
         raiz.addWidget(self.estado)
         self.mostrar_vista("panel")
+
+    def mostrar_perfil(self, nombre):
+        self.perfil_usuario.mostrar(nombre)
 
     def mostrar_vista(self, clave):
         self.pila.setCurrentIndex(0 if clave=="panel" else 1)

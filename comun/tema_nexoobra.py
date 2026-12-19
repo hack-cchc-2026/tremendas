@@ -85,6 +85,10 @@ QLabel {background:transparent}
 QWidget#marcaContenedor {background:transparent}
 QFrame#header {background:#171D24;border-bottom:1px solid #46505A}
 QScrollArea#menuScroll,QFrame#menu {background:#171D24;border:none}
+QWidget#perfilUsuario {background:transparent}
+QLabel#avatar {background:#33E2CA;color:#071B29;font-size:16pt;font-weight:bold;border-radius:20px}
+QLabel#cargoUsuario {color:#F5F7FA;font-size:11pt;font-weight:bold}
+QLabel#nombrePerfil {color:#C5CED8;font-size:10pt}
 QLabel#tituloMenu {color:#F5F7FA;font-size:14pt;font-weight:bold}
 QPushButton#menuBoton {background:#242A31;color:#F5F7FA;border:1px solid #46505A;
     border-radius:8px;padding:9px 12px;text-align:left;font-size:10pt;font-weight:400}

@@ -1,8 +1,9 @@
 from PyQt6.QtCore import pyqtSignal, Qt
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QComboBox, QLineEdit, QPushButton, QSpinBox, QHBoxLayout, QGroupBox, QFormLayout
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QComboBox, QLineEdit, QPushButton, QSpinBox, QHBoxLayout, QGroupBox, QFormLayout, QFrame
 from comun.parametros import ROLES
 from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes
 from comun.menu_lateral import MenuLateral
+from comun.perfil_usuario import PerfilUsuario
 
 
 class VentanaF(QWidget):
@@ -46,7 +47,15 @@ class VentanaF(QWidget):
         self.estado.setWordWrap(True)
         nota = QLabel("La contraseña inicial es 1234. Se cambia al primer ingreso.")
         nota.setWordWrap(True)
-        layout.addWidget(titulo)
+        marco = QFrame()
+        marco.setObjectName("header")
+        cabecera = QHBoxLayout(marco)
+        cabecera.setContentsMargins(12,10,12,10)
+        cabecera.addWidget(titulo)
+        cabecera.addStretch()
+        self.perfil_usuario = PerfilUsuario("Administración de usuarios", "F")
+        cabecera.addWidget(self.perfil_usuario)
+        layout.addWidget(marco)
         columnas=QHBoxLayout()
         columnas.setSpacing(24)
         layout.addLayout(columnas,1)
@@ -68,6 +77,9 @@ class VentanaF(QWidget):
         layout.addStretch(1)
         self.rol.currentIndexChanged.connect(lambda: self.seleccionar.emit(self.rol.currentData()))
         self.boton.clicked.connect(lambda: self.crear.emit(self.rol.currentData(),self.correo.text(),self.ident.text(),self.etapa.value()))
+
+    def mostrar_perfil(self, nombre):
+        self.perfil_usuario.mostrar(nombre)
 
     def sugerir(self, mostrar_etapa):
         self.etapa.setVisible(mostrar_etapa)

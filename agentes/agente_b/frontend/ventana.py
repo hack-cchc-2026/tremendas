@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (QSizePolicy, QFrame, QHBoxLayout, QLabel, QScrollAr
 from .estilo import ESTILO, boton, texto
 from comun.tema_nexoobra import cargar_fuentes
 from comun.menu_lateral import MenuLateral
+from comun.perfil_usuario import PerfilUsuario
 from .ventanas.resumen import Resumen
 from .ventanas.etapa import Etapa
 from .ventanas.planificacion import MetasActividad
@@ -46,9 +47,8 @@ class VentanaB(QWidget):
         self.obra = texto("Planificación", "suave")
         h.addWidget(self.obra)
         h.addSpacing(20)
-        perfil = texto(ident + "   ·   Encargado de proceso", "badge")
-        perfil.setWordWrap(False)
-        h.addWidget(perfil)
+        self.perfil_usuario = PerfilUsuario("Encargado de proceso", ident)
+        h.addWidget(self.perfil_usuario)
         contenido.addWidget(cabecera)
         self.botones = {}
         for clave, nombre, tipo in (("panel","Resumen","inicio"),("etapa","Mi etapa","gantt"),
@@ -99,6 +99,9 @@ class VentanaB(QWidget):
         self.botones["informes"].clicked.connect(self.pedir_informes)
         self.habilitar(False)
         self.menu.activar("panel")
+
+    def mostrar_perfil(self, nombre):
+        self.perfil_usuario.mostrar(nombre)
 
     def habilitar(self, listo):
         for b in (self.b_plan, self.panel.ver, self.etapa.metas, self.panel.actualizar):
