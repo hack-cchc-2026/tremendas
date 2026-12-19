@@ -66,3 +66,47 @@ construccion/
         └── frontend/
             ├── main.py
             └── ventana.py      # Formulario simple de reporte
+
+
+## NexoObra · Dirección de obra (agente A)
+
+La interfaz PyQt6 utiliza una ventana contenedora `VentanaA` y un objeto
+`QWidget` independiente por página, organizado en `frontend/ventanas/`.
+El estilo se concentra en `frontend/estilo.py` y el logo en `frontend/`.
+
+```text
+agentes/agente_a/
+├── main.py                 # Conexiones de señales entre capas y transporte
+├── backend/
+│   └── backend.py          # Datos, validación, permisos, planes e informes
+└── frontend/
+    ├── ventana.py          # Cabecera, navegación y QStackedWidget
+    ├── estilo.py
+    ├── nexoobra-horizontal.png
+    └── ventanas/
+        ├── resumen.py      # Gantt resumida y tarjetas B/C/D
+        ├── planificacion.py # Editor Gantt existente (conservado)
+        ├── area.py         # Planificación, costos, prevención y vistas pendientes
+        └── directiva.py    # Formulario para enviar directivas
+```
+
+**Flujo:** la interfaz emite intenciones (`solicitar_vista`, `enviar`,
+`cambio`, `confirmado`); el backend valida y emite señales de navegación,
+datos y avisos. `main.py` conecta todas las capas; ninguna página accede al
+cliente ni al servidor. El backend conserva la carta Gantt y el último
+mensaje por identificador emisor en memoria; las tarjetas muestran el último
+informe por área (no son indicadores agregados ni inventados). La actividad
+de sesión se conserva internamente, sin panel visible.
+
+- **Gestión ambiental · RCD:** entrada visual pendiente de integrar con la
+  rama ambiental; no consulta ni modifica datos.
+- **Trabajadores:** entrada visual sin datos disponibles en el protocolo
+  actual de A; no concede permisos nuevos.
+- **Perfil:** muestra el rol y el identificador del agente, no una identidad
+  personal autenticada.
+- **Directivas:** usa los destinatarios permitidos y las validaciones existentes.
+- La carta Gantt muestra días relativos, avance y atrasos según el backend.
+
+No se altera el protocolo, el servidor ni el código de los demás agentes.
+
+Prueba focalizada: `QT_QPA_PLATFORM=offscreen python pruebas/test_agente_a.py`.

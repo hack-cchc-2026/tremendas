@@ -1,4 +1,4 @@
-"""Conexiones entre la interfaz, el backend y el cliente del agente."""
+"""Punto único de conexiones entre ventanas, backend y transporte del agente A."""
 if __name__ == "__main__":
     import sys
     from pathlib import Path
@@ -12,21 +12,31 @@ def crear(ident, cliente=None):
     ventana = VentanaA(ident)
     backend = BackendA(ident)
     backend.setParent(ventana)
-    ventana.volver.clicked.connect(backend.volver)
-    ventana.enviar.connect(backend.comunicar)
+    vistas = ventana.vistas
+    directiva = vistas["directiva"]
+
+    # FRONTEND → BACKEND: intenciones. Ninguna ventana accede al cliente.
+    ventana.solicitar_vista.connect(backend.abrir_vista)
+    directiva.enviar.connect(backend.comunicar)
+    ventana.planificacion.cambio.connect(backend.cambiar)
+    ventana.planificacion.confirmado.connect(backend.archivar)
+
+    # BACKEND → FRONTEND: contenido, errores y navegación.
     backend.navegar.connect(ventana.mostrar_vista)
     backend.aviso.connect(ventana.avisar)
     backend.conexion.connect(ventana.mostrar_conexion)
-    backend.registrar.connect(ventana.log.appendPlainText)
-    backend.limpiar.connect(ventana.entrada.clear)
-    ventana.b_plan.clicked.connect(backend.abrir_plan)
+    backend.registrar.connect(backend.guardar_registro)
+    backend.limpiar.connect(directiva.entrada.clear)
     backend.estado.connect(ventana.planificacion.estado.setText)
     backend.listo.connect(ventana.b_plan.setEnabled)
-    ventana.planificacion.cambio.connect(backend.cambiar)
-    ventana.planificacion.confirmado.connect(backend.archivar)
     backend.confirmar_archivo.connect(ventana.planificacion.confirmar_archivo)
     backend.gantt.connect(ventana.planificacion.mostrar_gantt)
+    backend.gantt.connect(vistas["panel"].mostrar_gantt)
+    backend.gantt.connect(vistas["area_plan"].mostrar_gantt)
     backend.informe.connect(ventana.mostrar_informe)
+    backend.detalle_informe.connect(ventana.mostrar_detalle)
+
+    # TRANSPORTE ↔ BACKEND: protocolo existente, sin cambios del servidor.
     if cliente is not None:
         backend.solicitar.connect(cliente.enviar)
         backend.enviar.connect(cliente.enviar_senal)
@@ -35,6 +45,7 @@ def crear(ident, cliente=None):
         cliente.senal_estado.connect(backend.registrar)
         cliente.finished.connect(backend.desconectado)
         cliente.senal_plan.connect(backend.recibir_plan)
+
     backend.iniciar()
     return ventana
 
