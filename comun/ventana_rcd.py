@@ -124,10 +124,11 @@ class PanelRCD(QDialog):
 
     def configurar(self):
         datos = self.formulario("Datos de la obra",[
-            ("comuna","Comuna",None),("tipo","Tipo de edificación",FACTORES),
+            ("comuna","Comuna",None),("tipo_edificacion","Tipo de edificación",FACTORES),
             ("superficie","Superficie total (m²)",None),("aplica","NCh 3562 según contrato/RCA",APLICA),
             ("plan","Plan RCD: referencia y responsable",None),("municipal","Permiso municipal aplicable",PERMISO),
-            ("permiso","Ordenanza / permiso y vigencia",None)],self.config)
+            ("permiso","Ordenanza / permiso y vigencia",None)],
+            dict(self.config, tipo_edificacion=self.config.get("tipo", "")))
         if datos is not None:
             self.enviar("configurar",**datos)
 

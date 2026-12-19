@@ -49,7 +49,7 @@ def gestionar(autor, msg):
             costo_clp REAL, justificacion TEXT DEFAULT '')""")
         if accion == "configurar" and rol == "A":
             db.execute("""INSERT OR REPLACE INTO rcd_config VALUES(1,?,?,?,?,?,?,?)""",
-                       (texto(msg,"comuna",True), opcion(msg,"tipo",FACTORES),
+                       (texto(msg,"comuna",True), opcion(msg,"tipo_edificacion",FACTORES),
                         numero(msg,"superficie",True), opcion(msg,"aplica",APLICA),
                         texto(msg,"plan"), opcion(msg,"municipal",PERMISO), texto(msg,"permiso")))
         elif accion == "registrar" and rol in "BDE":

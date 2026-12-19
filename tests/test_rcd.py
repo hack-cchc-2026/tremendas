@@ -15,7 +15,7 @@ class RCDTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_flujo(self):
-        conf = rcd.gestionar("A",dict(accion="configurar",comuna="Santiago",tipo="Altura",
+        conf = rcd.gestionar("A",dict(tipo="RCD",accion="configurar",comuna="Santiago",tipo_edificacion="Altura",
             superficie=1000,aplica="Exigida",plan="",municipal="Aplica",permiso=""))
         self.assertEqual(conf["resumen"]["estimado"],260)
         self.assertTrue(any("plan" in a for a in conf["resumen"]["alertas"]))
@@ -36,6 +36,18 @@ class RCDTest(unittest.TestCase):
         self.assertNotIn("costo_clp",rcd.gestionar("E1",{})["filas"][0])
         with self.assertRaises(ValueError):
             rcd.gestionar("E1",dict(accion="costear",id=ident,costo_clp=1,justificacion="x"))
+
+    def test_configuracion_con_mensaje_tcp(self):
+        solicitud = dict(tipo="RCD", accion="configurar", comuna="Santiago",
+                         tipo_edificacion="Extensión", superficie=1000,
+                         aplica="No exigida", plan="", municipal="No aplica", permiso="")
+        r = rcd.gestionar("A", solicitud)
+        self.assertEqual(r["tipo"], "RCD")
+        self.assertEqual(r["config"]["tipo"], "Extensión")
+        self.assertEqual(r["resumen"]["estimado"], 210)
+        self.assertEqual(rcd.gestionar("A", {"tipo": "RCD"})["config"]["tipo"], "Extensión")
+        with self.assertRaises(ValueError):
+            rcd.gestionar("B1", solicitud)
 
     def test_umbral_y_masa_pendiente(self):
         rcd.gestionar("B1",dict(accion="registrar",material="Madera",clase=rcd.CLASES[0],volumen=2,masa_kg=12000))
