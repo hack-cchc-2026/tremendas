@@ -30,6 +30,7 @@ class VistaRiesgos(QWidget):
         self.titulo=etiqueta("Plan de recuperación","tituloTarjeta")
         self.texto=etiqueta("Selecciona una etapa con reporte. Las recomendaciones requieren validación de Dirección y Prevención.")
         self.boton=QPushButton("Preparar directiva (sin enviar)")
+        self.boton.setStyleSheet("QPushButton {background:#33E2CA;color:#071B29;border-radius:7px;padding:10px 14px} QPushButton:hover {background:#55A9FF} QPushButton:disabled {background:#39424B;color:#A1ABB5}")
         self.boton.setEnabled(False)
         self.boton.clicked.connect(self.emitir)
         d.addWidget(self.titulo);d.addWidget(self.texto);d.addWidget(self.boton)

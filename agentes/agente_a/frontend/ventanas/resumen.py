@@ -104,6 +104,7 @@ class ResumenObra(QWidget):
         self.estado_riesgo=etiqueta("Sin reportes de dotación confirmados","pista")
         rl.addWidget(self.estado_riesgo)
         boton=QPushButton("Revisar riesgos");boton.clicked.connect(self.abrir_riesgos.emit)
+        boton.setStyleSheet("QPushButton {background:#33E2CA;color:#071B29;border-radius:7px;padding:10px 14px} QPushButton:hover {background:#55A9FF} QPushButton:disabled {background:#39424B;color:#A1ABB5}")
         rl.addWidget(boton);izquierda.addWidget(riesgo)
         izquierda.addStretch()
         self.informes = {}
