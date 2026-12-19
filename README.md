@@ -183,3 +183,29 @@ En **Informes > Diagnóstico predictivo · texto libre e IA** se puede pegar un 
 - **Analizar con IA:** integra Responses API, instrucción especializada en 80/20, partidas, desviaciones, seguridad y acciones. Se valida un esquema JSON estricto de las seis áreas y se renderiza localmente en Markdown. No hay cotizaciones en tiempo real ni cálculo automático de ahorros desde texto libre. Verificar las recomendaciones y no comprometer recursos sin validación.
 - Para habilitar la IA, configura `OPENAI_API_KEY` como variable de entorno en tu computador antes de arrancar NexoObra. Puedes ajustar `OPENAI_MODEL` (predeterminado `gpt-5-mini`, sujeto a acceso). No introduzcas la clave en informes ni en GitHub. Se requiere conexión a Internet y el uso de la API puede generar costos. Antes de enviar el texto se solicita consentimiento; el adaptador pide `store: false` y no registra la clave. El servicio remoto puede aplicar sus políticas de tratamiento de datos. Si falla la llamada, se genera el informe local etiquetado, sin simular una respuesta de IA.
 - `python pruebas/diagnostico_costos.py` valida la estructura, cifras, reglas, el adaptador con respuesta simulada y el flujo de PyQt6. No requiere API real. No se modifica servidor, permisos ni Gantt.
+
+
+### Impacto económico de atrasos y desperdicios — Agente C
+
+En **Control de costos**, selecciona una etapa, ingresa su presupuesto y gasto
+acumulado, y abre **Analizar atrasos y desperdicios**. La opción Actualizar días
+desde Gantt consulta la planificación en modo lectura (etapa activa, obra,
+avance, atraso real y atraso adicional programado). La consulta no modifica
+el plazo aprobado. Los días pueden corregirse manualmente con respaldo.
+
+Ingresa los costos incrementales por día, el costo normal pendiente de la etapa
+(sin las pérdidas futuras), y hasta cuatro materiales con cantidad desperdiciada
+real y prevista, unidad y precio. Introduce los porcentajes de reducción
+esperados y el costo de ejecutar las medidas para ver el ahorro neto y la
+proyección con y sin intervención. El informe resultante puede guardarse por
+el flujo de informes existente.
+
+Las pérdidas históricas son parte del gasto acumulado: no se duplican en el
+costo final. La proyección suma el gasto acumulado, el pendiente normal y
+las pérdidas adicionales futuras. El ahorro estima exclusivamente pérdidas
+futuras que se podrían evitar, menos el costo de la medida. Evita considerar
+dos veces conceptos coincidentes; valida los supuestos con Planificación,
+Compras y Prevención. Los importes son CLP, no tarifas de mercado consultadas.
+No se recortan controles de seguridad/calidad para producir ahorros.
+
+Prueba reproducible sin Qt ni API externa: `python -m pruebas.impacto_costos`.

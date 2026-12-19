@@ -39,6 +39,15 @@ def crear(ident, cliente=None):
     backend.balance.connect(ventana.saldo.setText)
     backend.exceso.connect(ventana.cambiar_color)
     backend.indicadores.connect(ventana.mostrar_indicadores)
+    ventana.solicitar_impacto.connect(backend.abrir_impacto)
+    ventana.impacto.solicitar_gantt.connect(backend.cargar_gantt_costos)
+    ventana.impacto.calcular.connect(backend.calcular_impacto)
+    ventana.impacto.invalidar.connect(backend.invalidar_impacto)
+    ventana.informe_impacto.connect(backend.informe_impacto)
+    backend.contexto_impacto.connect(ventana.impacto.mostrar_contexto)
+    backend.gantt_costos.connect(ventana.impacto.gantt)
+    backend.resultado_impacto.connect(ventana.impacto.mostrar)
+    backend.error_impacto.connect(ventana.impacto.error)
     ventana.solicitar_simulacion.connect(backend.abrir_simulacion)
     ventana.simulacion.calcular.connect(backend.simular)
     ventana.simulacion.invalidar.connect(backend.invalidar_simulacion)
@@ -58,6 +67,7 @@ def crear(ident, cliente=None):
         cliente.senal_estado.connect(backend.registrar)
         cliente.finished.connect(backend.desconectado)
         cliente.senal_informes.connect(backend.recibir_informes)
+        cliente.senal_plan.connect(backend.recibir_gantt_costos)
     backend.iniciar()
     return ventana
 

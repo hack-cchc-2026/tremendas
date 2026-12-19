@@ -1,5 +1,5 @@
 from PyQt6.QtCore import pyqtSignal,QObject,QRunnable,QThreadPool
-from comun import modelos, costos, diagnostico_costos as diagnostico, ia_costos
+from comun import modelos, costos, impacto_costos, diagnostico_costos as diagnostico, ia_costos
 
 
 class FinAnalisis(QObject):
@@ -28,6 +28,10 @@ class BackendC(BackendInformes):
     contexto = pyqtSignal(dict)
     resultado = pyqtSignal(dict)
     error_simulacion = pyqtSignal(str)
+    contexto_impacto=pyqtSignal(dict)
+    gantt_costos=pyqtSignal(dict)
+    resultado_impacto=pyqtSignal(str)
+    error_impacto=pyqtSignal(str)
     contexto_analisis=pyqtSignal(str)
     estado_analisis=pyqtSignal(str,bool)
 
@@ -36,6 +40,7 @@ class BackendC(BackendInformes):
         self.etapa = 1
         self.valores = {}
         self.escenarios = {}
+        self.impactos = {}
         self.numero_analisis=0
         self.analisis_pendiente=None
 
@@ -49,6 +54,7 @@ class BackendC(BackendInformes):
         r = costos.indicadores(presupuesto, gasto)
         if self.valores.get(self.etapa) != (presupuesto, gasto):
             self.escenarios.pop(self.etapa, None)
+            self.impactos.pop(self.etapa, None)
         self.valores[self.etapa] = (presupuesto, gasto)
         saldo = r["saldo"]
         estado = "Exceso" if saldo < 0 else "Disponible"
@@ -81,6 +87,44 @@ class BackendC(BackendInformes):
         self.escenarios[self.etapa] = r
         self.resultado.emit(r)
 
+    def abrir_impacto(self):
+        p,g=self.valores[self.etapa]
+        registro=self.impactos.get(self.etapa)
+        self.contexto_impacto.emit(dict(etapa=self.etapa,presupuesto=p,gasto=g,registro=registro))
+        self.navegar.emit("impacto")
+        if not registro:
+            self.cargar_gantt_costos()
+
+    def cargar_gantt_costos(self):
+        self.solicitar.emit(dict(tipo="PLAN",accion="leer_costos",etapa=self.etapa))
+
+    def recibir_gantt_costos(self,msg):
+        if "error" in msg or (msg.get("alcance")=="costos" and msg.get("etapa")==self.etapa):
+            self.gantt_costos.emit(msg)
+
+    def invalidar_impacto(self):
+        self.impactos.pop(self.etapa,None)
+
+    def calcular_impacto(self,datos):
+        self.invalidar_impacto()
+        p,g=self.valores[self.etapa]
+        x=dict(datos);origen=str(x.pop("origen","Manual"))[:200]
+        try:
+            r=impacto_costos.calcular(p,g,**x)
+        except (ValueError,TypeError,KeyError) as error:
+            self.error_impacto.emit(str(error));return
+        texto=impacto_costos.texto(r,self.etapa,origen)
+        self.impactos[self.etapa]=dict(datos=datos,resultado=r,texto=texto)
+        self.resultado_impacto.emit(texto)
+
+    def informe_impacto(self):
+        registro=self.impactos.get(self.etapa)
+        if not registro:return
+        self.borrador.emit(f"Impacto económico · B{self.etapa}",registro["texto"])
+        self.pestana.emit(0)
+        self.nota.emit("Revisa los supuestos y guarda el informe para conservarlo en el servidor.")
+        self.navegar.emit("informes")
+
     def resumen(self):
         p, g = self.valores[self.etapa]
         r = costos.indicadores(p,g)
@@ -89,6 +133,9 @@ class BackendC(BackendInformes):
         escenario = self.escenarios.get(self.etapa)
         if escenario:
             resumen += "\n\n" + costos.texto_simulacion(escenario)
+        impacto=self.impactos.get(self.etapa)
+        if impacto:
+            resumen += "\n\n" + impacto["texto"]
         return resumen
 
     def datos_analisis(self, ingreso=None, informe="", obra=""):

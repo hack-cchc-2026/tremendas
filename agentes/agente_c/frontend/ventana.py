@@ -1,6 +1,7 @@
 from .ventanas.informes import InformesCostos
 from .ventanas.simulacion import SimulacionCostos
 from .ventanas.analisis import VistaAnalisis
+from .ventanas.impacto import VistaImpacto
 from PyQt6.QtCore import pyqtSignal, QSignalBlocker, QLocale
 from PyQt6.QtWidgets import QPushButton, QMessageBox, QSizePolicy
 from comun.ventana import Ventana
@@ -18,7 +19,7 @@ QLabel#pista {color:#C5CED8;font-size:9pt}
 QLabel#destacado {color:#33E2CA;font-size:13pt;font-weight:bold}
 QGroupBox {background:#1B222A;border:1px solid #46505A;border-radius:10px;margin-top:14px;padding:14px 10px 10px}
 QGroupBox::title {subcontrol-origin:margin;left:14px;padding:0 6px;color:#F5F7FA;font-weight:bold}
-QLineEdit,QSpinBox,QComboBox,QPlainTextEdit {background:#242A31;color:#F5F7FA;padding:7px;border:1px solid #596675;border-radius:6px}
+QLineEdit,QSpinBox,QDoubleSpinBox,QComboBox,QPlainTextEdit {background:#242A31;color:#F5F7FA;padding:7px;border:1px solid #596675;border-radius:6px}
 QComboBox QAbstractItemView,QListWidget {background:#242A31;color:#F5F7FA;selection-background-color:#33E2CA;selection-color:#071B29}
 QPushButton {background:#33E2CA;color:#071B29;padding:10px 14px;border-radius:7px;font-weight:bold}
 QPushButton:hover {background:#55A9FF}
@@ -40,6 +41,8 @@ class VentanaC(Ventana):
     abrir_informes = pyqtSignal(str, str)
     solicitar_simulacion = pyqtSignal()
     informe_simulado = pyqtSignal(str)
+    solicitar_impacto = pyqtSignal()
+    informe_impacto = pyqtSignal()
 
     def __init__(self, ident):
         super().__init__(ident)
@@ -57,6 +60,11 @@ class VentanaC(Ventana):
         self.analisis=VistaAnalisis(self);self.pila.addWidget(self.analisis)
         self.simulacion = SimulacionCostos(self)
         self.pila.addWidget(self.simulacion)
+        self.impacto=VistaImpacto(self);self.pila.addWidget(self.impacto)
+        self.b_impacto=QPushButton("Analizar atrasos y desperdicios")
+        panel_layout.insertWidget(panel_layout.indexOf(self.b_informes),self.b_impacto)
+        self.b_impacto.clicked.connect(self.solicitar_impacto.emit)
+        self.impacto.informe.connect(self.pedir_informe_impacto)
         self.b_simular = QPushButton("Simular medidas de control de costos")
         panel_layout.insertWidget(panel_layout.indexOf(self.b_informes),self.b_simular)
         self.b_simular.clicked.connect(self.solicitar_simulacion.emit)
@@ -110,3 +118,9 @@ class VentanaC(Ventana):
             if QMessageBox.question(self,"Reemplazar borrador","¿Crear un nuevo borrador con la simulación actual? El borrador anterior sin guardar se reemplazará.") != QMessageBox.StandardButton.Yes:
                 return
         self.informe_simulado.emit(self.entrada.text())
+
+    def pedir_informe_impacto(self):
+        if self.informes.texto.toPlainText().strip():
+            if QMessageBox.question(self,"Reemplazar borrador","¿Crear un nuevo borrador con el impacto económico actual?") != QMessageBox.StandardButton.Yes:
+                return
+        self.informe_impacto.emit()
