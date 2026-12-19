@@ -1,43 +1,82 @@
-from PyQt6.QtWidgets import QLabel, QSpinBox, QTableWidgetItem
-from comun.planificacion import Planificacion
+from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtWidgets import QHBoxLayout, QLineEdit, QSpinBox, QVBoxLayout
+from ..estilo import Pagina, boton, tarjeta, texto
 
 
-class MetasActividad(Planificacion):
-    direccion = False
+class MetasActividad(Pagina):
+    editar = pyqtSignal(int, int)
+    guardar_metas = pyqtSignal(list)
+
+    def __init__(self, ventana):
+        super().__init__("Metas", "Edita el nombre o el porcentaje en cada tarjeta. Guarda para actualizar la carta Gantt.")
+        acciones = QHBoxLayout()
+        self.nueva = boton("+  Nueva meta")
+        self.nueva.clicked.connect(lambda: self.fila("", 0))
+        self.confirmar = boton("Guardar metas", "primario")
+        self.confirmar.clicked.connect(self.guardar)
+        acciones.addWidget(self.nueva)
+        acciones.addStretch()
+        acciones.addWidget(self.confirmar)
+        self.caja.addLayout(acciones)
+        self.estado = texto("", "suave")
+        self.caja.addWidget(self.estado)
+        tablero = QHBoxLayout()
+        self.caja.addLayout(tablero)
+        self.columnas = {}
+        self.tarjetas = []
+        for clave, nombre in (("pendiente","Pendientes"),("en curso","En proceso"),("completada","Completadas")):
+            caja = QVBoxLayout()
+            caja.addWidget(texto(nombre, "badge"))
+            contenido = QVBoxLayout()
+            self.columnas[clave] = contenido
+            caja.addLayout(contenido)
+            caja.addStretch()
+            tablero.addLayout(caja, 1)
+        self.caja.addStretch()
 
     def mostrar_metas(self, titulo, metas):
         self.titulo.setText(titulo)
-        self.tabla.setRowCount(0)
+        for card, *_ in self.tarjetas:
+            card.hide()
+            card.deleteLater()
+        self.tarjetas.clear()
         for datos in metas:
             self.fila(*datos)
 
-    def mostrar_estado(self, fila, texto):
-        self.tabla.cellWidget(fila, 2).setText(texto)
-
     def fila(self, nombre, avance, texto=""):
-        i = self.tabla.rowCount()
-        self.tabla.insertRow(i)
-        self.tabla.setRowHeight(i, 44)
-        item = QTableWidgetItem(nombre)
-        self.tabla.setItem(i, 0, item)
-        campo = QSpinBox()
-        campo.setRange(0, 100)
-        campo.setSuffix(" %")
-        campo.setValue(avance)
-        estado = QLabel(texto)
-        campo.valueChanged.connect(lambda valor: self.editar.emit(self.tabla.row(item), valor))
-        self.tabla.setCellWidget(i, 1, campo)
-        self.tabla.setCellWidget(i, 2, estado)
-        self.tabla.setCurrentCell(i, 0)
+        card, l = tarjeta()
+        campo = QLineEdit(nombre)
+        campo.setMaxLength(80)
+        campo.setPlaceholderText("Nombre de la meta")
+        valor = QSpinBox()
+        valor.setRange(0,100)
+        valor.setSuffix(" %")
+        valor.setKeyboardTracking(False)
+        valor.setValue(avance)
+        quitar = boton("Quitar")
+        for w in (campo, valor, quitar):
+            l.addWidget(w)
+        item = (card, campo, valor)
+        self.tarjetas.append(item)
+        quitar.clicked.connect(lambda: self.quitar(item))
+        valor.valueChanged.connect(lambda n: self.editar.emit(self.tarjetas.index(item), n))
+        if texto:
+            self.mostrar_estado(len(self.tarjetas)-1, texto)
+        else:
+            self.editar.emit(len(self.tarjetas)-1, avance)
         if not nombre:
-            self.editar.emit(i, avance)
-            self.tabla.editItem(self.tabla.item(i, 0))
+            campo.setFocus()
 
-    def quitar(self):
-        if self.tabla.currentRow() >= 0:
-            self.tabla.removeRow(self.tabla.currentRow())
+    def mostrar_estado(self, fila, texto):
+        card = self.tarjetas[fila][0]
+        destino = self.columnas[texto]
+        if destino.indexOf(card) < 0:
+            destino.addWidget(card)
+
+    def quitar(self, item):
+        self.tarjetas.remove(item)
+        item[0].hide()
+        item[0].deleteLater()
 
     def guardar(self):
-        self.guardar_metas.emit([dict(nombre=self.tabla.item(i, 0).text(),
-                                      avance=self.tabla.cellWidget(i, 1).value())
-                                 for i in range(self.tabla.rowCount())])
+        self.guardar_metas.emit([dict(nombre=n.text(), avance=v.value()) for _,n,v in self.tarjetas])

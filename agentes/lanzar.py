@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication
 
 from comun.cliente import Cliente
 from comun.acceso import Inicio, Acceso
+from agentes.agente_0.main import crear as crear_0
 from agentes.agente_f.main import crear as crear_f
 from agentes.agente_a.main import crear as crear_a
 from agentes.agente_b.main import crear as crear_b
@@ -14,7 +15,7 @@ from agentes.agente_c.main import crear as crear_c
 from agentes.agente_d.main import crear as crear_d
 from agentes.agente_e.main import crear as crear_e
 
-VENTANAS = {"A": crear_a, "B": crear_b, "C": crear_c, "D": crear_d, "E": crear_e, "F": crear_f}
+VENTANAS = {"0": crear_0, "A": crear_a, "B": crear_b, "C": crear_c, "D": crear_d, "E": crear_e, "F": crear_f}
 
 
 def main(predeterminado=None):
@@ -22,7 +23,7 @@ def main(predeterminado=None):
     app = QApplication([])
 
     cliente = Cliente(ident)
-    login = Inicio(ident)
+    login = Inicio(ident, movil=predeterminado == "E1")
     acceso = Acceso(ident)
     login.ingresar.connect(acceso.ingresar)
     login.guardar.connect(acceso.guardar)

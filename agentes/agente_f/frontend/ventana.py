@@ -27,7 +27,7 @@ class VentanaF(QWidget):
         titulo = QLabel("Crear usuario")
         titulo.setObjectName("titulo")
         self.rol = QComboBox()
-        for rol in "ABCDE":
+        for rol in "ABCDE0":
             self.rol.addItem(rol+" · "+ROLES[rol],rol)
         self.correo = QLineEdit()
         self.correo.setPlaceholderText("nombre@empresa.cl")

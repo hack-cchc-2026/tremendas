@@ -7,7 +7,7 @@ import time
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from servidor import plan, usuarios
+from servidor import plan, usuarios, obras
 from servidor.almacen import informes
 import comun.protocolo as proto
 from comun.parametros import HOST, PUERTO
@@ -33,6 +33,7 @@ class Bus:
         self.conex = {}
         self.plan_lock = threading.RLock()
         plan.iniciar()
+        obras.exportar()
         self.lock = threading.Lock()
 
     def registrar(self, ident, conex):
@@ -46,16 +47,35 @@ class Bus:
         with self.plan_lock:
             with self.lock:
                 ids = set(self.conex)
+                supervisor = self.conex.get("0")
                 direccion = self.conex.get("A")
             try:
                 respuesta = plan.gestionar(ident, msg, ids)
+                if ident == "A":
+                    conex.obra = respuesta["obra"]
+                if respuesta["accion"] != "leer":
+                    obras.exportar()
                 conex.enviar(respuesta)
+                if supervisor and respuesta["accion"] != "leer":
+                    self.supervisar("0", supervisor, {})
                 if direccion and respuesta["accion"] == "guardar":
-                    direccion.enviar(plan.gestionar("A", {}, ids))
+                    direccion.enviar(plan.gestionar("A", {"obra": getattr(direccion, "obra", 1)}, ids))
             except ValueError as error:
                 conex.enviar({"tipo": "PLAN", "error": str(error)})
             except (sqlite3.Error, KeyError, TypeError, OverflowError):
                 conex.enviar({"tipo": "PLAN", "error": "No se pudo actualizar la planificación."})
+
+    def supervisar(self, ident, conex, msg):
+        with self.plan_lock:
+            try:
+                resultado = obras.gestionar(ident, msg)
+                if resultado["accion"] != "leer":
+                    obras.exportar()
+                conex.enviar(resultado)
+            except ValueError as error:
+                conex.enviar(dict(tipo="OBRAS", error=str(error)))
+            except (sqlite3.Error, OverflowError):
+                conex.enviar(dict(tipo="OBRAS", error="No se pudo actualizar la obra."))
 
     def quitar(self, ident):
         with self.lock:
@@ -94,7 +114,10 @@ class Bus:
             except sqlite3.Error:
                 orig.enviar({"tipo": "ERROR", "cuerpo": "No se pudo guardar el reporte."})
                 return
+        etapa = origen if origen.startswith("B") else str(datos.get("etapa", ""))
+        obra = plan.obra_de_etapa(etapa) if etapa else 1
         dest.enviar({
+            "obra": obra,
             "datos": datos,
             "tipo": "SENAL",
             "origen": origen,
@@ -146,6 +169,8 @@ class Manejador(threading.Thread):
             print("[LOG] Se conectó " + ident)
             conex.enviar({"tipo": "OK", "identificador": ident, "cuerpo": "Registrado como " + ident})
             self.bus.avisar()
+            if ident == "0":
+                self.bus.supervisar(ident, conex, {})
             if ident[0] in "AB":
                 self.bus.gestionar_plan(ident, conex, {})
             while (True):
@@ -158,6 +183,8 @@ class Manejador(threading.Thread):
                         conex.enviar(dict(tipo="USUARIO", ok=False, cuerpo=str(error)))
                     except sqlite3.Error:
                         conex.enviar(dict(tipo="USUARIO", ok=False, cuerpo="No se pudo guardar la cuenta."))
+                elif msg.get("tipo") == "OBRAS":
+                    self.bus.supervisar(ident, conex, msg)
                 elif msg.get("tipo") == "PLAN":
                     self.bus.gestionar_plan(ident, conex, msg)
                 elif msg.get("tipo") in ("GUARDAR_INFORME", "LISTAR_INFORMES"):

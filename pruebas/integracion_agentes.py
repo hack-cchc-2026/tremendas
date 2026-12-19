@@ -83,6 +83,39 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         w['revision'].confirmar.emit()
         assert e.pila.currentWidget()==w['menu']
         print("OK asistencia, voz y reporte local")
+        usuarios.crear("F",dict(rol="0",usuario="jefa",correo="jefa@test.invalid"))
+        jefe=Cliente("0")
+        cero=VENTANAS["0"]("0",jefe)
+        clientes.append(jefe)
+        ventanas.append(cero)
+        jefe.start()
+        Manejador(s.accept()[0],bus).start()
+        jefe.enviar(dict(tipo="REGISTRO",origen="jefa",clave="1234",nueva="Prueba-local-567"))
+        esperar(lambda: cero.obras.count()==1)
+        a.nueva.emit("Obra norte")
+        esperar(lambda: a.obras.currentData()==2 and cero.obras.count()==2)
+        assert a.planificacion.tabla.rowCount()==0
+        a.planificacion.cambio.emit("agregar","Losas","")
+        esperar(lambda: a.planificacion.tabla.rowCount()==1)
+        assert a.planificacion.tabla.item(0,0).text()=="B4"
+        cero.obras.setCurrentIndex(1)
+        cero.obras.activated.emit(1)
+        esperar(lambda: cero.guardar.isEnabled())
+        cero.nota.setCurrentIndex(6)
+        cero.texto.setPlainText("Buena terminación")
+        cero.guardar.click()
+        esperar(lambda: "6/7" in cero.historial.toPlainText())
+        clientes[1].enviar(dict(tipo="PLAN",accion="guardar",duracion=3,atraso=0,avance=72,metas=[]))
+        import json
+        archivo=Path(tmp)/"obras"/"1"/"obra.json"
+        esperar(lambda: json.loads(archivo.read_text(encoding="utf8"))["actividades"][0]["avance"]==72)
+        assert a.obras.currentData()==2 and a.planificacion.tabla.rowCount()==1
+        a.seleccion.emit(1)
+        esperar(lambda: a.planificacion.tabla.rowCount()==3)
+        assert a.planificacion.tabla.item(0,3).text()=="72.0 %"
+        assert not json.loads(archivo.read_text(encoding="utf8"))["historial"]
+        assert json.loads((archivo.parents[1]/"2"/"obra.json").read_text(encoding="utf8"))["historial"][0]["nota"]==6
+        print("OK dos obras, Gantt, calidad y carpetas")
     finally:
         for cli in clientes:
             cli.desconectar()

@@ -13,7 +13,7 @@ CREATE TABLE usuarios(
     id INTEGER PRIMARY KEY,
     nombre TEXT, rut TEXT COLLATE NOCASE UNIQUE,
     correo TEXT COLLATE NOCASE UNIQUE,
-    rol TEXT NOT NULL CHECK(rol IN ('A','B','C','D','E','F')),
+    rol TEXT NOT NULL CHECK(rol IN ('0','A','B','C','D','E','F')),
     identificador TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     primer_ingreso INTEGER NOT NULL DEFAULT 1 CHECK(primer_ingreso IN (0,1)),
@@ -23,7 +23,7 @@ CREATE TABLE usuarios(
     activo INTEGER NOT NULL DEFAULT 1 CHECK(activo IN (0,1)),
     CHECK(hora_entrada GLOB '[0-2][0-9]:[0-5][0-9]' AND hora_entrada < '24:00'),
     CHECK(hora_salida GLOB '[0-2][0-9]:[0-5][0-9]' AND hora_salida < '24:00'),
-    CHECK((rol IN ('A','C','D','F') AND identificador=rol) OR
+    CHECK((rol IN ('0','A','C','D','F') AND identificador=rol) OR
           (rol IN ('B','E') AND substr(identificador,1,1)=rol AND
            substr(identificador,2) GLOB '[1-9]*' AND substr(identificador,2) NOT GLOB '*[^0-9]*'))
 )"""
@@ -60,6 +60,17 @@ def iniciar(db):
         campos = ", ".join(anteriores)
         db.execute(f"INSERT INTO usuarios({campos}) SELECT {campos} FROM usuarios_anteriores")
         db.execute("DROP TABLE usuarios_anteriores")
+    esquema = db.execute("SELECT sql FROM sqlite_master WHERE name='usuarios'").fetchone()[0]
+    if "'0'" not in esquema:
+        db.execute("ALTER TABLE usuarios RENAME TO cuentas_previas")
+        db.execute(TABLA)
+        if "usuario" in columnas:
+            db.execute("ALTER TABLE usuarios ADD COLUMN usuario TEXT COLLATE NOCASE")
+        campos = [r[1] for r in db.execute("PRAGMA table_info(usuarios)")]
+        if campos != [r[1] for r in db.execute("PRAGMA table_info(cuentas_previas)")]:
+            raise ValueError("Esquema de cuentas inesperado")
+        db.execute("INSERT INTO usuarios SELECT * FROM cuentas_previas")
+        db.execute("DROP TABLE cuentas_previas")
     if not db.execute("SELECT 1 FROM usuarios WHERE identificador='F'").fetchone():
         db.execute("INSERT INTO usuarios(rol,identificador,password_hash) VALUES('F','F',?)",
                    (hash_clave("1234"),))
@@ -78,7 +89,7 @@ def crear(autor, solicitud):
     if not isinstance(usuario, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", usuario.strip()):
         raise ValueError("Usa entre 1 y 40 letras, números, puntos, guiones o guiones bajos.")
     usuario = usuario.strip()
-    if rol not in ("A","B","C","D","E"):
+    if rol not in ("0","A","B","C","D","E"):
         raise ValueError("Rol no válido.")
     anterior = ident.upper()
     ident = rol

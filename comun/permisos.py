@@ -1,6 +1,7 @@
 from comun.parametros import ROLES
 
 PERMITIDOS = {
+    "0": [],
     "A": ["B", "C", "D"],
     "B": ["A", "B", "C", "D"],
     "C": ["A", "B", "D"],

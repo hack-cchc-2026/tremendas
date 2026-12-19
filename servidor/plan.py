@@ -23,6 +23,14 @@ def iniciar():
             CREATE TABLE IF NOT EXISTS obreros(id TEXT PRIMARY KEY, datos TEXT);
         """)
         usuarios.iniciar(db)
+        db.execute("CREATE TABLE IF NOT EXISTS obras(id INTEGER PRIMARY KEY, nombre TEXT UNIQUE COLLATE NOCASE NOT NULL)")
+        db.execute("INSERT OR IGNORE INTO obras VALUES(1,'Obra principal')")
+        if "obra" not in [r[1] for r in db.execute("PRAGMA table_info(actividades)")]:
+            db.execute("ALTER TABLE actividades ADD COLUMN obra INTEGER NOT NULL DEFAULT 1")
+        db.execute("""CREATE TABLE IF NOT EXISTS evaluaciones(
+            id INTEGER PRIMARY KEY, obra INTEGER NOT NULL REFERENCES obras(id),
+            nota INTEGER NOT NULL CHECK(nota BETWEEN 1 AND 7), comentario TEXT NOT NULL,
+            fecha TEXT DEFAULT CURRENT_TIMESTAMP)""")
         if not db.execute("SELECT 1 FROM actividades").fetchone():
             db.executemany("INSERT INTO actividades(numero,nombre) VALUES (?,?)",
                            [(i, f"Etapa B{i}") for i in range(1, 4)])
@@ -37,15 +45,21 @@ def registrar_objeto(autor, destino, datos):
             db.execute("INSERT OR REPLACE INTO obreros VALUES(?,?)", (autor, json.dumps(obrero)))
 
 
-def carta(db):
+def carta(db, obra=None):
     filas = []
     for n, nombre, duracion, atraso, avance in db.execute(
-            "SELECT numero,nombre,duracion,atraso,avance FROM actividades WHERE activa ORDER BY numero"):
+            "SELECT numero,nombre,duracion,atraso,avance FROM actividades WHERE activa AND (? IS NULL OR obra=?) ORDER BY numero", (obra,obra)):
         metas = db.execute("SELECT nombre,avance FROM metas WHERE etapa=? ORDER BY orden", (n,))
         filas.append(dict(nombre=nombre, responsable=f"B{n}", duracion_estimada_dias=duracion,
                           atraso_dias=atraso, avance_manual=avance,
                           metas=[dict(nombre=m, avance=a) for m, a in metas]))
     return CartaGantt.desde_datos(filas)
+
+
+def obra_de_etapa(etapa):
+    with closing(sqlite3.connect(almacen.RUTA)) as db:
+        fila = db.execute("SELECT obra FROM actividades WHERE 'B'||numero=?", (etapa,)).fetchone()
+        return fila[0] if fila else None
 
 
 def existe(ident):
@@ -66,20 +80,36 @@ def gestionar(autor, msg, conectados):
         raise ValueError("Solo dirección y procesos pueden consultar la planificación.")
     with closing(sqlite3.connect(almacen.RUTA)) as db, db:
         db.execute("BEGIN IMMEDIATE")
+        if autor == "A":
+            obra = msg.get("obra", 1)
+            if accion == "crear_obra":
+                nombre = nombre_valido(msg.get("nombre"))
+                if db.execute("SELECT 1 FROM obras WHERE nombre=?", (nombre,)).fetchone():
+                    raise ValueError("Ya existe una obra con ese nombre.")
+                obra = db.execute("INSERT INTO obras(nombre) VALUES(?)", (nombre,)).lastrowid
+            if type(obra) is not int or not db.execute("SELECT 1 FROM obras WHERE id=?", (obra,)).fetchone():
+                raise ValueError("Obra desconocida.")
+        else:
+            fila = db.execute("SELECT obra FROM actividades WHERE numero=? AND activa", (int(autor[1:]),)).fetchone()
+            if not fila:
+                raise ValueError("Etapa inactiva.")
+            obra = fila[0]
         if autor == "A" and accion in ("agregar", "archivar", "renombrar"):
-            ultimo = db.execute("SELECT COALESCE(MAX(numero),0) FROM actividades WHERE activa").fetchone()[0]
+            ultimo = db.execute("SELECT COALESCE(MAX(numero),0) FROM actividades WHERE activa AND obra=?", (obra,)).fetchone()[0]
             if accion == "agregar":
-                n = ultimo + 1
-                db.execute("""INSERT INTO actividades(numero,nombre) VALUES(?,?)
+                archivada = db.execute("SELECT MIN(numero) FROM actividades WHERE obra=? AND NOT activa", (obra,)).fetchone()[0]
+                n = archivada or db.execute("SELECT COALESCE(MAX(numero),0)+1 FROM actividades").fetchone()[0]
+                db.execute("""INSERT INTO actividades(numero,nombre,obra) VALUES(?,?,?)
                               ON CONFLICT(numero) DO UPDATE SET activa=1""",
-                           (n, nombre_valido(msg.get("nombre"))))
+                           (n, nombre_valido(msg.get("nombre")), obra))
             elif accion == "archivar":
                 if not ultimo or f"B{ultimo}" in conectados:
                     raise ValueError("Desconecta la última etapa antes de archivarla.")
                 db.execute("UPDATE actividades SET activa=0 WHERE numero=?", (ultimo,))
             else:
-                db.execute("UPDATE actividades SET nombre=? WHERE activa AND 'B'||numero=?",
-                           (nombre_valido(msg.get("nombre")), msg["id"]))
+                if not db.execute("UPDATE actividades SET nombre=? WHERE activa AND obra=? AND 'B'||numero=?",
+                           (nombre_valido(msg.get("nombre")), obra, msg["id"])).rowcount:
+                    raise ValueError("La etapa no pertenece a esta obra.")
         elif autor.startswith("B") and accion == "guardar":
             n = int(autor[1:])
             duracion, atraso, avance = msg["duracion"], msg["atraso"], msg["avance"]
@@ -101,9 +131,10 @@ def gestionar(autor, msg, conectados):
                 if type(meta["avance"]) is not int or not 0 <= meta["avance"] <= 100:
                     raise ValueError("Avance inválido.")
                 db.execute("INSERT INTO metas VALUES(?,?,?,?)", (n, orden, nombre, meta["avance"]))
-        elif accion != "leer":
+        elif accion != "leer" and not (autor == "A" and accion == "crear_obra"):
             raise ValueError("Operación no permitida para este agente.")
-        plan = carta(db)
-        return {"tipo": "PLAN", "accion": accion, "autor": autor,
+        plan = carta(db, obra)
+        opciones = [dict(id=i,nombre=n) for i,n in db.execute("SELECT id,nombre FROM obras ORDER BY id")] if autor=="A" else []
+        return {"tipo": "PLAN", "obra": obra, "obras": opciones, "accion": accion, "autor": autor,
                 "actividades": [a.datos() for a in plan.actividades
                                 if autor == "A" or a.responsable == autor]}

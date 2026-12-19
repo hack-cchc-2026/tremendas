@@ -1,4 +1,5 @@
 from pathlib import Path
+from PyQt6.QtWidgets import QComboBox, QInputDialog
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPixmap
@@ -15,6 +16,8 @@ from .ventanas.directiva import VistaDirectiva
 
 class VentanaA(QWidget):
     """Contenedor de ventanas; muestra datos y emite intenciones de navegación."""
+    seleccion = pyqtSignal(int)
+    nueva = pyqtSignal(str)
     solicitar_vista = pyqtSignal(str)
 
     def __init__(self, ident):
@@ -43,6 +46,15 @@ class VentanaA(QWidget):
             logo.setAccessibleName("NexoObra")
         header.addWidget(logo)
         header.addStretch()
+        self.obras = QComboBox()
+        self.obras.setMinimumWidth(205)
+        self.obras.setAccessibleName("Obra actual")
+        self.obras.activated.connect(lambda _: self.seleccion.emit(self.obras.currentData()))
+        header.addWidget(self.obras)
+        self.crear_obra = QPushButton("+ Nueva obra")
+        self.crear_obra.clicked.connect(self.pedir_nombre)
+        header.addWidget(self.crear_obra)
+        header.addSpacing(18)
         avatar = etiqueta(ident,"avatar",Qt.AlignmentFlag.AlignCenter)
         avatar.setFixedSize(40,40)
         header.addWidget(avatar)
@@ -146,3 +158,20 @@ class VentanaA(QWidget):
         vista = {"B":"area_plan","C":"costos","D":"prevencion"}.get(rol)
         if vista:
             self.vistas[vista].mostrar(texto)
+
+    def pedir_nombre(self):
+        nombre, ok = QInputDialog.getText(self, "Nueva obra", "Nombre de la obra")
+        if ok:
+            self.nueva.emit(nombre)
+
+    def mostrar_obras(self, obras, actual):
+        self.obras.clear()
+        for obra in obras:
+            self.obras.addItem(obra["nombre"], obra["id"])
+        self.obras.setCurrentIndex(self.obras.findData(actual))
+
+    def reiniciar_obra(self):
+        self.planificacion.nombre.clear()
+        for rol in "BCD":
+            self.mostrar_informe(rol, "Sin informes")
+            self.mostrar_detalle(rol, "Sin informes")

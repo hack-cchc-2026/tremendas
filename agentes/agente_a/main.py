@@ -16,6 +16,10 @@ def crear(ident, cliente=None):
     directiva = vistas["directiva"]
 
     # FRONTEND → BACKEND: intenciones. Ninguna ventana accede al cliente.
+    ventana.seleccion.connect(backend.seleccionar)
+    ventana.nueva.connect(backend.crear_obra)
+    backend.obras.connect(ventana.mostrar_obras)
+    backend.reiniciar.connect(ventana.reiniciar_obra)
     ventana.solicitar_vista.connect(backend.abrir_vista)
     directiva.enviar.connect(backend.comunicar)
     ventana.planificacion.cambio.connect(backend.cambiar)

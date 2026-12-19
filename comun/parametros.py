@@ -2,6 +2,7 @@ HOST = "localhost"
 PUERTO = 5060
 
 ROLES = {
+    "0": "Dirección general",
     "A": "CEO",
     "B": "Encargado de proceso",
     "C": "Economía",
