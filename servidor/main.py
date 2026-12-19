@@ -7,6 +7,7 @@ import time
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
+from servidor import plan
 from servidor.almacen import informes
 import comun.protocolo as proto
 from comun.parametros import HOST, PUERTO
@@ -30,6 +31,8 @@ class Conexion:
 class Bus:
     def __init__(self):
         self.conex = {}
+        self.plan_lock = threading.RLock()
+        plan.iniciar()
         self.lock = threading.Lock()
 
     def registrar(self, ident, conex):
@@ -38,6 +41,21 @@ class Bus:
                 return False
             self.conex[ident] = conex
             return True
+
+    def gestionar_plan(self, ident, conex, msg):
+        with self.plan_lock:
+            with self.lock:
+                ids = set(self.conex)
+                direccion = self.conex.get("A")
+            try:
+                respuesta = plan.gestionar(ident, msg, ids)
+                conex.enviar(respuesta)
+                if direccion and respuesta["accion"] == "guardar":
+                    direccion.enviar(plan.gestionar("A", {}, ids))
+            except ValueError as error:
+                conex.enviar({"tipo": "PLAN", "error": str(error)})
+            except (sqlite3.Error, KeyError, TypeError, OverflowError):
+                conex.enviar({"tipo": "PLAN", "error": "No se pudo actualizar la planificación."})
 
     def quitar(self, ident):
         with self.lock:
@@ -66,7 +84,18 @@ class Bus:
             orig.enviar({"tipo": "ERROR", "cuerpo": destino + " no está conectado"})
             return
 
+        datos = msg.get("datos")
+        if not isinstance(datos, dict):
+            datos = {}
+        if datos:
+            datos["autor"] = origen
+            try:
+                plan.registrar_objeto(origen, destino, datos)
+            except sqlite3.Error:
+                orig.enviar({"tipo": "ERROR", "cuerpo": "No se pudo guardar el reporte."})
+                return
         dest.enviar({
+            "datos": datos,
             "tipo": "SENAL",
             "origen": origen,
             "destino": destino,
@@ -93,16 +122,25 @@ class Manejador(threading.Thread):
                 proto.enviar(self.sock, {"tipo": "ERROR", "cuerpo": "Registro inválido"})
                 return
             conex = Conexion(self.sock, ident)
-            if (not self.bus.registrar(ident, conex)):
+            with self.bus.plan_lock:
+                if ident.startswith("B") and not plan.existe(ident):
+                    proto.enviar(self.sock, {"tipo": "ERROR", "cuerpo": "A debe activar esta etapa."})
+                    return
+                registrado = self.bus.registrar(ident, conex)
+            if not registrado:
                 proto.enviar(self.sock, {"tipo": "ERROR", "cuerpo": ident + " ya está conectado"})
                 return
             registrado = True
             print("[LOG] Se conectó " + ident)
             conex.enviar({"tipo": "OK", "cuerpo": "Registrado como " + ident})
             self.bus.avisar()
+            if ident[0] in "AB":
+                self.bus.gestionar_plan(ident, conex, {})
             while (True):
                 msg = proto.recibir(self.sock)
-                if msg.get("tipo") in ("GUARDAR_INFORME", "LISTAR_INFORMES"):
+                if msg.get("tipo") == "PLAN":
+                    self.bus.gestionar_plan(ident, conex, msg)
+                elif msg.get("tipo") in ("GUARDAR_INFORME", "LISTAR_INFORMES"):
                     try:
                         respuesta = informes(ident, msg)
                     except ValueError as error:

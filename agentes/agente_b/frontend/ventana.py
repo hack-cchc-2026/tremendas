@@ -1,3 +1,4 @@
+from comun.modelos import Actividad
 from comun.ventana import Ventana
 
 
@@ -7,6 +8,9 @@ class VentanaB(Ventana):
     accion = "Informar avance"
 
     def crear_panel(self):
+        self.actividad = Actividad("Etapa " + self.id, self.id)
+        self.duracion = self.numero("Duración estimada", 9999, " días")
+        self.duracion.setSpecialValueText("Sin estimar")
         self.avance = self.numero("Avance", 100, " %")
         self.atraso = self.numero("Atraso", 9999, " días")
         self.previa = "B" + str(int(self.id[1:]) - 1)
@@ -19,4 +23,8 @@ class VentanaB(Ventana):
             self.anterior.setText(self.previa + " · " + msg["cuerpo"][:70])
 
     def resumen(self):
-        return f"Avance {self.avance.text()} · Atraso {self.atraso.text()}"
+        self.actividad.duracion_estimada_dias = self.duracion.value() or None
+        self.actividad.avance_manual = self.avance.value()
+        self.actividad.atraso_dias = self.atraso.value()
+        return (f"{self.actividad.nombre} · {self.duracion.text()} · "
+                f"Avance {self.actividad.avance:.1f} % · Atraso {self.atraso.text()}")

@@ -3,13 +3,16 @@ from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QLineEdit, QPushButton,
                              QPlainTextEdit, QVBoxLayout, QFormLayout, QGroupBox,
                              QSpinBox)
 
+from comun.planificacion import Planificacion
+from comun import modelos
 from comun.informes import Informes
 from comun.parametros import SEGUNDOS_ALERTA
 from comun.permisos import puede
 
 
 class Ventana(QWidget):
-    senal_enviar = pyqtSignal(str, str)
+    plan = pyqtSignal(dict)
+    senal_enviar = pyqtSignal(str, str, dict)
     accion = "Enviar informe"
     detalle = "Observaciones opcionales"
 
@@ -46,6 +49,12 @@ class Ventana(QWidget):
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self.crear_panel()
         layout.addWidget(panel)
+        if ident[0] in "AB":
+            self.planificacion = Planificacion(self)
+            self.b_plan = QPushButton("Carta Gantt y etapas" if ident == "A" else "Metas y plazos")
+            self.b_plan.setEnabled(False)
+            self.b_plan.clicked.connect(self.planificacion.abrir)
+            layout.addWidget(self.b_plan)
         if ident[0] in "BCD":
             self.informes = Informes(self)
             self.b_informes = QPushButton("Informes")
@@ -115,6 +124,30 @@ class Ventana(QWidget):
         self.texto_alerta.show()
         self.timer.start(SEGUNDOS_ALERTA * 1000)
 
+    def reporte(self, cuerpo, destino):
+        if self.id == "A":
+            return modelos.Directiva(self.id, cuerpo, destinatario=destino)
+        if self.id.startswith("B"):
+            self.actividad.avance_manual = self.avance.value()
+            self.actividad.atraso_dias = self.atraso.value()
+            return modelos.ReporteActividad(
+                self.id, cuerpo, self.id, avance=self.actividad.avance,
+                atraso_dias=self.actividad.atraso_dias, metas=self.actividad.metas.copy(),
+                duracion_estimada_dias=self.actividad.duracion_estimada_dias)
+        etapa = "B" + str(self.fase.value())
+        if self.id == "C":
+            return modelos.ReporteEconomico(self.id, cuerpo, etapa,
+                                            presupuesto=self.presupuesto.value(),
+                                            gasto=self.gasto.value())
+        if self.id == "D":
+            return modelos.EvaluacionSeguridad(
+                self.id, cuerpo, etapa, gravedad=self.gravedad.currentText(),
+                costo_estimado=self.costo.value(), reporte_origen=self.reportes.currentText())
+        clases = {"Riesgo": modelos.RiesgoLaboral, "Incidente": modelos.IncidenteLaboral,
+                  "Accidente": modelos.AccidenteLaboral}
+        return clases[self.tipo.currentText()](self.id, cuerpo, etapa,
+                                                obrero=modelos.Obrero(self.id))
+
     def enviar(self):
         destino = self.combo.currentText()
         if not destino:
@@ -124,7 +157,10 @@ class Ventana(QWidget):
             self.avisar("Escribe el mensaje antes de enviar.")
             return
         cuerpo = " · ".join(filter(None, [self.resumen(), detalle]))
-        self.senal_enviar.emit(destino, cuerpo)
+        reporte = self.reporte(cuerpo, destino)
+        self.senal_enviar.emit(destino, cuerpo, reporte.datos())
+        if self.id.startswith("B"):
+            self.actividad.reportes.append(reporte)
         self.log.appendPlainText(f"Para {destino}: {cuerpo}")
         self.entrada.clear()
 
@@ -142,6 +178,7 @@ class Ventana(QWidget):
             self.texto_estado.setText("En línea · Esperando destinatarios disponibles")
 
     def recibir_mensaje(self, msg):
+        self.ultimo_reporte = msg.get("datos", {})
         origen = msg["origen"]
         cuerpo = msg["cuerpo"]
         self.log.appendPlainText(f'[{msg["hora"]}] De {origen}: {cuerpo}')
@@ -151,6 +188,9 @@ class Ventana(QWidget):
         self.log.appendPlainText(texto)
 
     def desconectado(self):
+        if self.id[0] in "AB":
+            self.b_plan.setEnabled(False)
+            self.planificacion.close()
         if self.id[0] in "BCD":
             self.b_informes.setEnabled(False)
             self.informes.setEnabled(False)

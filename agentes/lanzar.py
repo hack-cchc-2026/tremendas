@@ -36,6 +36,9 @@ def main():
     if ident[0] in "BCD":
         ventana.informes.solicitar.connect(cliente.enviar)
         cliente.senal_informes.connect(ventana.informes.recibir)
+    if ident[0] in "AB":
+        ventana.plan.connect(cliente.enviar)
+        cliente.senal_plan.connect(ventana.planificacion.recibir)
     cliente.start()
     ventana.show()
     resultado = app.exec()
