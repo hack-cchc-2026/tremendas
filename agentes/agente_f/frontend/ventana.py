@@ -1,7 +1,8 @@
 from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QComboBox, QLineEdit, QPushButton, QSpinBox, QHBoxLayout, QGroupBox, QFormLayout
 from comun.parametros import ROLES
-from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes, marca
+from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes
+from comun.menu_lateral import MenuLateral
 
 
 class VentanaF(QWidget):
@@ -15,10 +16,18 @@ class VentanaF(QWidget):
         pantalla=self.screen().availableGeometry()
         self.resize(min(1300,pantalla.width()-36),min(850,pantalla.height()-64))
         self.setStyleSheet(ESTILO_BASE)
-        layout = QVBoxLayout(self)
+        exterior = QHBoxLayout(self)
+        exterior.setContentsMargins(0,0,0,0)
+        exterior.setSpacing(0)
+        self.menu = MenuLateral("Administración")
+        exterior.addWidget(self.menu)
+        crear = self.menu.agregar("crear","Crear usuario","personas")
+        crear.clicked.connect(lambda: self.correo.setFocus())
+        self.menu.activar("crear")
+        layout = QVBoxLayout()
+        exterior.addLayout(layout,1)
         layout.setContentsMargins(28,28,28,28)
         layout.setSpacing(12)
-        logotipo = marca()
         titulo = QLabel("Crear usuario")
         titulo.setObjectName("titulo")
         self.rol = QComboBox()
@@ -37,7 +46,6 @@ class VentanaF(QWidget):
         self.estado.setWordWrap(True)
         nota = QLabel("La contraseña inicial es 1234. Se cambia al primer ingreso.")
         nota.setWordWrap(True)
-        layout.addWidget(logotipo)
         layout.addWidget(titulo)
         columnas=QHBoxLayout()
         columnas.setSpacing(24)

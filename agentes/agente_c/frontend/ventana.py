@@ -3,7 +3,7 @@ from .ventanas.simulacion import SimulacionCostos
 from .ventanas.analisis import VistaAnalisis
 from .ventanas.impacto import VistaImpacto
 from PyQt6.QtCore import pyqtSignal, QSignalBlocker, QLocale
-from PyQt6.QtWidgets import QPushButton, QMessageBox, QSizePolicy
+from PyQt6.QtWidgets import QMessageBox, QSizePolicy
 from comun.ventana import Ventana
 from comun.tema_nexoobra import cargar_fuentes, ESTILO_BASE
 from comun.costos import porcentaje
@@ -29,21 +29,23 @@ class VentanaC(Ventana):
         self.setWindowTitle("NexoObra | Control de costos")
         self.resize(min(1400,self.screen().availableGeometry().width()-36), min(900,self.screen().availableGeometry().height()-64))
         # Conserva las ventanas y conexiones existentes del agente.
-        panel_layout=self.acciones
         self.informes = InformesCostos(self)
         self.pila.addWidget(self.informes)
         self.analisis=VistaAnalisis(self);self.pila.addWidget(self.analisis)
         self.simulacion = SimulacionCostos(self)
         self.pila.addWidget(self.simulacion)
         self.impacto=VistaImpacto(self);self.pila.addWidget(self.impacto)
-        self.b_impacto=QPushButton("Analizar atrasos y desperdicios")
-        panel_layout.insertWidget(panel_layout.indexOf(self.b_informes),self.b_impacto)
-        self.b_impacto.clicked.connect(self.solicitar_impacto.emit)
+        self.b_impacto=self.menu.agregar("impacto","Atrasos y desperdicios","gantt")
+        self.b_impacto.clicked.connect(lambda: self.solicitar_impacto.emit() if self.pila.currentWidget() is not self.impacto else None)
         self.impacto.informe.connect(self.pedir_informe_impacto)
-        self.b_simular = QPushButton("Simular medidas de control de costos")
-        panel_layout.insertWidget(panel_layout.indexOf(self.b_informes),self.b_simular)
-        self.b_simular.clicked.connect(self.solicitar_simulacion.emit)
+        self.b_simular = self.menu.agregar("simulacion","Simular medidas","costos")
+        self.b_simular.clicked.connect(lambda: self.solicitar_simulacion.emit() if self.pila.currentWidget() is not self.simulacion else None)
         self.simulacion.abrir_informe.connect(self.pedir_informe_simulado)
+        self.b_analisis = self.menu.agregar("analisis","Diagnóstico predictivo","avance")
+        self.b_analisis.clicked.connect(lambda: self.informes.solicitar_analisis.emit() if self.pila.currentWidget() is not self.analisis else None)
+        # Informes al final de la barra, conservando el botón y su conexión.
+        self.menu.caja.removeWidget(self.b_informes)
+        self.menu.caja.insertWidget(self.menu.caja.count()-1,self.b_informes)
         self.b_informes.clicked.connect(self.pedir_informes)
         self.mostrar_vista("panel")
 

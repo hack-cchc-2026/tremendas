@@ -84,6 +84,13 @@ QWidget, QDialog {background:#101216;color:#F5F7FA;font:10pt 'Poppins'}
 QLabel {background:transparent}
 QWidget#marcaContenedor {background:transparent}
 QFrame#header {background:#171D24;border-bottom:1px solid #46505A}
+QScrollArea#menuScroll,QFrame#menu {background:#171D24;border:none}
+QLabel#tituloMenu {color:#F5F7FA;font-size:14pt;font-weight:bold}
+QPushButton#menuBoton {background:#242A31;color:#F5F7FA;border:1px solid #46505A;
+    border-radius:8px;padding:9px 12px;text-align:left;font-size:10pt;font-weight:400}
+QPushButton#menuBoton:hover {background:#34434E;border-color:#55A9FF}
+QPushButton#menuBoton[activo="true"] {background:#33E2CA;color:#071B29;border-color:#33E2CA}
+QPushButton#menuBoton:disabled {background:#20262D;color:#8C97A3;border-color:#39424B}
 QLabel#marcaNexo {font-size:24pt;font-weight:bold;color:#F5F7FA}
 QLabel#marca {color:#33E2CA;font-weight:bold}
 QLabel#titulo {font-size:23pt;font-weight:bold;color:#F5F7FA}

@@ -2,7 +2,8 @@ from PyQt6.QtCore import QTimer, pyqtSignal
 from PyQt6.QtWidgets import (QSizePolicy, QFrame, QHBoxLayout, QLabel, QScrollArea, QStackedWidget,
                              QVBoxLayout, QWidget)
 from .estilo import ESTILO, boton, texto
-from comun.tema_nexoobra import cargar_fuentes, marca
+from comun.tema_nexoobra import cargar_fuentes
+from comun.menu_lateral import MenuLateral
 from .ventanas.resumen import Resumen
 from .ventanas.etapa import Etapa
 from .ventanas.planificacion import MetasActividad
@@ -27,14 +28,20 @@ class VentanaB(QWidget):
         self.setStyleSheet(ESTILO)
         pantalla = self.screen().availableGeometry()
         self.resize(min(1240,pantalla.width()-36), min(840,pantalla.height()-64))
-        raiz = QVBoxLayout(self)
+        raiz = QHBoxLayout(self)
         raiz.setContentsMargins(0,0,0,0)
         raiz.setSpacing(0)
+        self.menu = MenuLateral("Control de etapa")
+        raiz.addWidget(self.menu)
+        contenido = QVBoxLayout()
+        contenido.setContentsMargins(22,16,22,14)
+        raiz.addLayout(contenido,1)
         cabecera = QFrame()
         cabecera.setObjectName("header")
         h = QHBoxLayout(cabecera)
-        h.setContentsMargins(22,10,22,10)
-        h.addWidget(marca(compacta=True))
+        h.setContentsMargins(12,10,12,10)
+        titulo = texto("Planificación", "titulo")
+        h.addWidget(titulo)
         h.addStretch()
         self.obra = texto("Planificación", "suave")
         h.addWidget(self.obra)
@@ -42,41 +49,16 @@ class VentanaB(QWidget):
         perfil = texto(ident + "   ·   Encargado de proceso", "badge")
         perfil.setWordWrap(False)
         h.addWidget(perfil)
-        raiz.addWidget(cabecera)
-        cuerpo = QHBoxLayout()
-        cuerpo.setSpacing(0)
-        raiz.addLayout(cuerpo,1)
-        menu = QFrame()
-        menu.setObjectName("rail")
-        menu.setFixedWidth(214)
-        lateral = QVBoxLayout(menu)
-        lateral.setContentsMargins(12,18,12,14)
-        lateral.setSpacing(5)
-        lateral.addWidget(texto("   CONTROL DE ETAPA", "marca"))
-        lateral.addSpacing(8)
+        contenido.addWidget(cabecera)
         self.botones = {}
-        for clave, nombre in (("panel","Resumen"),("etapa","Mi etapa"),("planificacion","Metas"),
-                              ("trabajadores","Trabajadores"),("asistencia","Asistencia"),("riesgos","Riesgos de dotación"),
-                              ("reportes","Reportes"),("informes","Informes"),
-                              ("ia","Plan diario IA"),("mensajes","Mensajes")):
-            b = boton(nombre, "nav")
-            b.setCheckable(True)
-            b.setAutoExclusive(True)
-            lateral.addWidget(b)
-            self.botones[clave] = b
-        lateral.addStretch()
-        salir = boton("Cerrar sesión", "nav")
+        for clave, nombre, tipo in (("panel","Resumen","inicio"),("etapa","Mi etapa","gantt"),
+                ("planificacion","Metas","plan"),("trabajadores","Trabajadores","personas"),
+                ("asistencia","Asistencia","plan"),("riesgos","Riesgos de dotación","prevencion"),
+                ("reportes","Reportes","enviar"),("informes","Informes","avance"),
+                ("ia","Plan diario IA","plan"),("mensajes","Mensajes","enviar")):
+            self.botones[clave] = self.menu.agregar(clave,nombre,tipo)
+        salir = self.menu.agregar("salir","Cerrar sesión","enviar")
         salir.clicked.connect(self.close)
-        lateral.addWidget(salir)
-        nav = QScrollArea()
-        nav.setFixedWidth(236)
-        nav.setStyleSheet("QScrollArea {background:#171D24}")
-        nav.setWidgetResizable(True)
-        nav.setWidget(menu)
-        cuerpo.addWidget(nav)
-        contenido = QVBoxLayout()
-        contenido.setContentsMargins(22,16,22,14)
-        cuerpo.addLayout(contenido, 1)
         self.aviso = texto("", "demo")
         self.aviso.hide()
         self.timer = QTimer(self)
@@ -116,6 +98,7 @@ class VentanaB(QWidget):
         self.mensajes.responder.clicked.connect(self.botones["reportes"].click)
         self.botones["informes"].clicked.connect(self.pedir_informes)
         self.habilitar(False)
+        self.menu.activar("panel")
 
     def habilitar(self, listo):
         for b in (self.b_plan, self.panel.ver, self.etapa.metas, self.panel.actualizar):
@@ -127,7 +110,7 @@ class VentanaB(QWidget):
             pagina.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         vista.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         self.pila.setCurrentWidget(vista)
-        self.botones[clave].setChecked(True)
+        self.menu.activar(clave)
         self.scroll.verticalScrollBar().setValue(0)
 
     def pedir_informes(self):

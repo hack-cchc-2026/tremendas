@@ -4,7 +4,8 @@ from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QLineEdit, QPushButton,
                              QSpinBox, QStackedWidget, QScrollArea, QHBoxLayout, QFrame, QSizePolicy)
 
 from comun.parametros import SEGUNDOS_ALERTA
-from comun.tema_nexoobra import cargar_fuentes, marca, ESTILO_BASE
+from comun.tema_nexoobra import cargar_fuentes, ESTILO_BASE
+from comun.menu_lateral import MenuLateral
 
 
 class Ventana(QWidget):
@@ -18,18 +19,25 @@ class Ventana(QWidget):
         self.id = ident
         self.setWindowTitle(f"NexoObra  |  {ident} · {self.titulo}")
         self.setStyleSheet(ESTILO_BASE)
-        contenedor = QVBoxLayout(self)
+        raiz = QHBoxLayout(self)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.setSpacing(0)
+        self.menu = MenuLateral(self.titulo)
+        raiz.addWidget(self.menu)
+        contenedor = QVBoxLayout()
         contenedor.setContentsMargins(0, 0, 0, 0)
+        contenedor.setSpacing(0)
+        raiz.addLayout(contenedor, 1)
         cabecera = QFrame()
         cabecera.setObjectName("header")
         encabezado = QHBoxLayout(cabecera)
         encabezado.setContentsMargins(24,12,24,12)
-        encabezado.addWidget(marca(compacta=True))
+        titulo = QLabel(self.titulo)
+        titulo.setObjectName("titulo")
+        encabezado.addWidget(titulo)
         encabezado.addStretch()
         encabezado.addWidget(QLabel(f"{ident} · {self.titulo}"))
-        self.volver = QPushButton("‹  Volver al panel")
-        self.volver.hide()
-        encabezado.addWidget(self.volver)
+        self.volver = self.menu.agregar("panel", "Resumen", "inicio")
         contenedor.addWidget(cabecera)
         self.pila = QStackedWidget()
         self.desplazamiento = QScrollArea()
@@ -44,18 +52,13 @@ class Ventana(QWidget):
         layout = QVBoxLayout(self.panel)
         layout.setContentsMargins(28, 24, 28, 24)
         layout.setSpacing(16)
-        self.etiqueta(layout, self.titulo, "titulo")
         self.texto_estado = self.etiqueta(layout, "Conectando…", "suave")
-        self.acciones = QHBoxLayout()
-        layout.addLayout(self.acciones)
         if ident[0] in "AB":
-            self.b_plan = QPushButton("Carta Gantt y etapas" if ident == "A" else "Metas y plazos")
+            self.b_plan = self.menu.agregar("planificacion", "Carta Gantt y etapas" if ident == "A" else "Metas y plazos", "gantt")
             self.b_plan.setEnabled(False)
-            self.acciones.addWidget(self.b_plan)
         if ident[0] in "BCD":
-            self.b_informes = QPushButton("Informes")
+            self.b_informes = self.menu.agregar("informes", "Informes", "avance")
             self.b_informes.setEnabled(False)
-            self.acciones.addWidget(self.b_informes)
         cuerpo = QHBoxLayout()
         cuerpo.setSpacing(20)
         layout.addLayout(cuerpo, 1)
@@ -95,6 +98,7 @@ class Ventana(QWidget):
         derecha.addWidget(registro, 1)
         self.b_enviar.clicked.connect(self.emitir_mensaje)
         self.entrada.returnPressed.connect(self.b_enviar.click)
+        self.menu.activar("panel")
 
     def mostrar_vista(self, nombre):
         vista = getattr(self, nombre)
@@ -103,7 +107,7 @@ class Ventana(QWidget):
             pagina.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred if pagina is vista else QSizePolicy.Policy.Ignored)
         self.pila.setCurrentWidget(vista)
         self.desplazamiento.verticalScrollBar().setValue(0)
-        self.volver.setVisible(nombre != "panel")
+        self.menu.activar(nombre)
 
     def emitir_mensaje(self):
         self.enviar.emit(self.combo.currentText(), self.entrada.text())
