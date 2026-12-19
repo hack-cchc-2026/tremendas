@@ -12,6 +12,7 @@ from .ventanas.asistencia import Asistencia
 from .ventanas.reportes import Reportes
 from .ventanas.informes import InformesActividad
 from .ventanas.asistente import Asistente
+from .ventanas.riesgos import RiesgosDotacion
 from .ventanas.mensajes import Mensajes
 
 
@@ -59,7 +60,7 @@ class VentanaB(QWidget):
         lateral.addSpacing(8)
         self.botones = {}
         for clave, nombre in (("panel","Resumen"),("etapa","Mi etapa"),("planificacion","Metas"),
-                              ("trabajadores","Trabajadores"),("asistencia","Asistencia"),
+                              ("trabajadores","Trabajadores"),("asistencia","Asistencia"),("riesgos","Riesgos de dotación"),
                               ("reportes","Reportes"),("informes","Informes"),
                               ("ia","Asistente IA"),("mensajes","Mensajes")):
             b = boton(nombre, "nav")
@@ -103,7 +104,7 @@ class VentanaB(QWidget):
         self.mensajes = Mensajes()
         self.vistas = dict(panel=self.panel, etapa=self.etapa, planificacion=self.planificacion,
                           trabajadores=Trabajadores(), asistencia=Asistencia(), reportes=self.reportes,
-                          informes=self.informes, ia=Asistente(), mensajes=self.mensajes)
+                          informes=self.informes, ia=Asistente(), mensajes=self.mensajes,riesgos=RiesgosDotacion())
         for clave, vista in self.vistas.items():
             self.pila.addWidget(vista)
             if clave not in ("panel", "planificacion", "informes"):

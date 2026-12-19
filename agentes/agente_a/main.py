@@ -14,6 +14,7 @@ def crear(ident, cliente=None, nombre_usuario=""):
     backend.setParent(ventana)
     vistas = ventana.vistas
     directiva = vistas["directiva"]
+    riesgo = vistas["riesgos"]
 
     # FRONTEND → BACKEND: intenciones. Ninguna ventana accede al cliente.
     ventana.seleccion.connect(backend.seleccionar)
@@ -21,6 +22,11 @@ def crear(ident, cliente=None, nombre_usuario=""):
     backend.obras.connect(ventana.mostrar_obras)
     backend.reiniciar.connect(ventana.reiniciar_obra)
     ventana.solicitar_vista.connect(backend.abrir_vista)
+    riesgo.preparar.connect(backend.preparar_riesgo)
+    backend.riesgos_actualizados.connect(riesgo.mostrar)
+    backend.riesgos_actualizados.connect(vistas["panel"].mostrar_riesgos)
+    vistas["panel"].abrir_riesgos.connect(lambda: backend.abrir_vista("riesgos"))
+    backend.borrador_riesgo.connect(lambda etapa,texto: (directiva.combo.setCurrentText(etapa),directiva.entrada.setText(texto)))
     directiva.enviar.connect(backend.comunicar)
     ventana.planificacion.cambio.connect(backend.cambiar)
     ventana.planificacion.confirmado.connect(backend.archivar)

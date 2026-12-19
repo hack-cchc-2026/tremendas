@@ -1,10 +1,13 @@
 from PyQt6.QtCore import pyqtSignal
 from comun import modelos
+from comun.riesgos_dotacion import Dotacion, evaluar as evaluar_dotacion
 from comun.backend import BackendInformes
 
 
 class BackendB(BackendInformes):
     titulo = "Control de etapa"
+    riesgo = pyqtSignal(dict)
+    error_riesgo = pyqtSignal(str)
     previa = pyqtSignal(str)
     campos = pyqtSignal(int, int, int, bool)
     nombre_plan = pyqtSignal(str)
@@ -40,6 +43,29 @@ class BackendB(BackendInformes):
                     duracion_estimada_dias=a.duracion_estimada_dias)
         a.reportes.append(reporte)
         return reporte
+
+    def evaluar_riesgo(self, requerida, minima, disponible, detenida):
+        try:
+            d = Dotacion(requerida,minima,disponible,detenida)
+        except ValueError as error:
+            self.error_riesgo.emit(str(error))
+            return None
+        resultado = evaluar_dotacion(d, self.actividad.avance,self.actividad.atraso_dias)
+        self.riesgo.emit(resultado)
+        return d, resultado
+
+    def reportar_riesgo(self, requerida, minima, disponible, detenida):
+        evaluacion = self.evaluar_riesgo(requerida,minima,disponible,detenida)
+        if evaluacion is None:
+            return
+        if "A" not in self.destinos:
+            self.aviso.emit("Dirección no está conectada. No se envió el reporte.")
+            return
+        d, resultado = evaluacion
+        cuerpo = f"Dotación · {self.actividad.nombre} · {resultado['nivel']} · {disponible}/{requerida} disponibles · {resultado['titulo']}"
+        self.enviar.emit("A", cuerpo, dict(tipo="riesgo_dotacion",etapa=self.id,**d.datos()))
+        self.registrar.emit("Para A: "+cuerpo)
+        self.aviso.emit("Reporte remitido a Dirección. La entrega depende de la conexión.")
 
     def abrir_plan(self):
         a = self.actividad
@@ -86,3 +112,4 @@ class BackendB(BackendInformes):
             if not automatico:
                 self.volver()
             self.aviso.emit("Actividad guardada")
+

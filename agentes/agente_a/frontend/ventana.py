@@ -12,6 +12,7 @@ from .ventanas.resumen import ResumenObra
 from .ventanas.planificacion import CartaGanttObra
 from .ventanas.area import VistaArea, VistaPendiente, VistaPlanificacion
 from .ventanas.directiva import VistaDirectiva
+from .ventanas.riesgos import VistaRiesgos
 
 
 class VentanaA(QWidget):
@@ -50,7 +51,7 @@ class VentanaA(QWidget):
         self.botones = {}
         opciones = (("panel","Resumen","inicio"),("planificacion","Carta Gantt y etapas","gantt"),
                     ("ambiental","Gestión ambiental · RCD","ambiental"),("area_plan","Planificación","plan"),
-                    ("costos","Costos","costos"),("prevencion","Prevención","prevencion"),
+                    ("costos","Costos","costos"),("prevencion","Prevención","prevencion"),("riesgos","Riesgos operacionales","prevencion"),
                     ("trabajadores","Trabajadores","personas"),("directiva","Enviar directiva","enviar"))
         self.iconos = {}
         for indice,(nombre,texto,tipo) in enumerate(opciones):
@@ -122,6 +123,7 @@ class VentanaA(QWidget):
             "costos": VistaArea("Costos"),
             "prevencion": VistaArea("Prevención"),
             "trabajadores": VistaPendiente("Trabajadores","Sin datos de trabajadores disponibles para Dirección."),
+            "riesgos": VistaRiesgos(),
             "directiva": VistaDirectiva()
         }
         for vista in self.vistas.values():

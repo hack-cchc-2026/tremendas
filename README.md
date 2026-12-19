@@ -133,3 +133,25 @@ del protocolo no cambian; las cuentas ficticias solo se crean en una base demo n
   Las cuentas demo son ficticias y no se deben utilizar en producción.
 - Pruebas: `python demo.py --prueba`, `python pruebas/test_agente_a.py`,
   `python pruebas/acceso.py`, `python pruebas/integracion_agentes.py`.
+
+### Riesgos operacionales por falta de dotación
+
+- En Planificación (B), abre **Riesgos de dotación**, confirma la jornada,
+  registra la dotación requerida, el mínimo operativo validado por el responsable,
+  los trabajadores disponibles y si existe una detención efectiva.
+- El motor determinista de `comun/riesgos_dotacion.py` calcula la brecha de
+  personal, clasifica el riesgo y propone responsables y acciones. No usa IA
+  generativa, no calcula días de atraso inventados ni autoriza el reinicio.
+- El responsable puede reportar explícitamente a Dirección (A) usando el
+  protocolo actual; la obra se asigna en el servidor por etapa. Dirección
+  muestra alertas y un plan de recuperación. Una directiva se prepara como
+  borrador y solo se envía si el usuario lo confirma en el formulario existente.
+- La lista de etapas posteriores procede de la Gantt; sus dependencias se deben
+  verificar, no se asumen automáticamente. La seguridad y la disponibilidad de
+  las cuadrillas, costos, especialidades y restricciones deben validarse.
+- La asistencia E aún no se transmite a esta evaluación: no hay detección
+  automática por presencia ni datos inventados. La vista de Dirección usa los
+  últimos reportes recibidos por obra y etapa durante la sesión. El servidor
+  conserva los mensajes/objetos según el protocolo existente, pero la vista
+  todavía no recarga el histórico al reiniciar. No se cambian permisos ni servidor.
+- Prueba: `python pruebas/riesgos_dotacion.py`.
