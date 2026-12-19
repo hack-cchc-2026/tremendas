@@ -4,31 +4,23 @@ from PyQt6.QtWidgets import QWidget, QLabel, QVBoxLayout, QPushButton
 from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
 
-ESTILO = """
-QWidget {background:#f4f7f6;color:#142f33;font:15px 'Segoe UI';}
-QLabel {background:transparent;font-weight:600;}
-#marca {font:800 15px 'Segoe UI';letter-spacing:2px;color:#075950;}
-#titulo {font:700 27px 'Segoe UI';letter-spacing:-1px;}
-#nota {font:14px 'Segoe UI';color:#476268;}
-#pie {font:12px 'Segoe UI';color:#49665f;}
-#perfil {background:#d4eee5;color:#07584e;border-radius:15px;padding:6px 13px;}
-#dato {background:#0c4644;color:#f6fffc;padding:22px;border-radius:18px;font:600 19px 'Segoe UI';}
-#aviso {background:#ffebc9;color:#764408;padding:12px;border-radius:12px;}
-#registro {background:white;border:1px solid #d7e3df;border-radius:16px;padding:20px;}
-QLineEdit,QPlainTextEdit,QSpinBox {background:white;border:1px solid #bdcfca;
-    border-radius:12px;padding:12px;selection-background-color:#007968;font-size:16px;}
-QLineEdit:read-only {background:#e8efed;color:#345954;}
-QPushButton {background:white;border:1px solid #cdded9;border-radius:14px;
-    min-height:48px;font:600 15px 'Segoe UI';padding:3px 8px;}
-QPushButton:hover {background:#e1f2ec;border-color:#148573;}
-QPushButton#principal {background:#006e60;color:white;border:none;min-height:50px;}
-QPushButton#principal:hover {background:#004d45;}
-QPushButton#voz {background:#d5f2e7;color:#004d42;border:1px solid #a7decd;}
-QPushButton#voz:hover {background:#bcebdc;}
-QPushButton#enlace {background:transparent;border:none;color:#08685d;min-height:28px;}
-QPushButton:disabled {background:#e5ecea;color:#758985;}
-QLineEdit:focus,QPlainTextEdit:focus,QPushButton:focus {border:2px solid #33a28f;}
-QPushButton:pressed {background:#cbe4df;}
+from comun.tema_nexoobra import ESTILO_BASE
+
+ESTILO = ESTILO_BASE + """
+QLabel#marca {color:#33E2CA;font-size:12pt;font-weight:bold}
+QLabel#titulo {font-size:21pt;font-weight:bold}
+QLabel#nota,QLabel#pie {color:#C5CED8;font-size:9pt}
+QLabel#perfil {background:#203B3D;color:#33E2CA;border-radius:12px;padding:6px 10px}
+QLabel#dato {background:#1B222A;color:#F5F7FA;border:1px solid #46505A;padding:18px;border-radius:12px;font-size:13pt;font-weight:bold}
+QLabel#registro {background:#1B222A;border:1px solid #46505A;border-radius:12px;padding:16px}
+QPushButton {background:#242A31;color:#F5F7FA;border:1px solid #46505A;border-radius:9px;min-height:44px;padding:5px 8px;font-weight:500}
+QPushButton:hover {background:#34434E;border-color:#55A9FF}
+QPushButton#principal {background:#33E2CA;color:#071B29;border-color:#33E2CA;min-height:48px}
+QPushButton#principal:hover {background:#55A9FF}
+QPushButton#voz {background:#203B3D;color:#33E2CA;border-color:#4D8580}
+QPushButton#enlace {background:transparent;color:#33E2CA;border:none;min-height:28px}
+QPushButton:disabled,QPushButton#principal:disabled {background:#39424B;color:#A1ABB5;border-color:#39424B}
+QLineEdit:read-only {background:#171D24;color:#C5CED8}
 """
 
 TRAZOS = {
@@ -58,7 +50,7 @@ def dibujo(svg, ancho, alto):
     return lienzo
 
 
-def icono(nombre, color="#00695e"):
+def icono(nombre, color="#33E2CA"):
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
         <path d="{TRAZOS[nombre]}" stroke="{color}" fill="none" stroke-width="1.9"
               stroke-linejoin="round" stroke-linecap="round"/></svg>"""
@@ -105,7 +97,7 @@ def boton(texto, funcion, estilo=""):
                "Consultar asistencia y atrasos": "reloj", "Reportar algo": "mas",
                "Reportar por voz": "voz", "Volver": "volver"}
     if texto in nombres:
-        b.setIcon(icono(nombres[texto], "white" if estilo == "principal" else "#02695e"))
+        b.setIcon(icono(nombres[texto], "#071B29" if estilo == "principal" else "#33E2CA"))
         b.setIconSize(QSize(23, 23))
     return b
 

@@ -45,6 +45,8 @@ def main(predeterminado=None):
         cliente.id = codigo
         app.ventana = (crear_a(codigo, cliente, nombre_usuario=acceso.ident)
                        if codigo == "A" else VENTANAS[codigo[0]](codigo, cliente))
+        if codigo != "A":
+            app.ventana.mostrar_perfil(acceso.ident)
         cliente.finished.connect(app.ventana.close)
         app.ventana.show()
         login.accept()

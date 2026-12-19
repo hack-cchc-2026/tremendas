@@ -166,3 +166,133 @@ del protocolo no cambian; las cuentas ficticias solo se crean en una base demo n
 **Límites:** se conserva el modelo secuencial de etapas existente, con días relativos (no calendario laboral ni dependencias CPM). No se desplazan etapas posteriores ya iniciadas ni se aprueban cronogramas con duraciones sin estimar. La previsión depende del plazo reportado por el responsable, no de una fórmula de productividad ni de IA. No se asignan trabajadores, no se reinicia la obra ni se envían directivas de forma automática. Los reportes de dotación siguen siendo manuales y las propuestas viven en la sesión de A; las revisiones aprobadas sí persisten. El servidor migra la base existente sin eliminar datos.
 
 Prueba: `python pruebas/reprogramacion_gantt.py` (motor, socket B→A, permisos, vista previa, aprobación, persistencia, conflicto de versión, recuperación y aislamiento por obra).
+
+
+### Plan diario inteligente (Agente B)
+
+Reinicia el servidor y abre B → **Plan diario IA**. Selecciona una fecha y
+carga la jornada. Agrega identificadores E del personal de la etapa, oficios
+validados y estado. Una persona sin confirmación se mantiene Pendiente y no
+se asigna. Importa metas pendientes de la Gantt como borrador o agrega tareas
+por bloque AM/PM, prioridad 1–3, dotación mínima/objetivo y frente liberado.
+Completa el oficio y valida las restricciones antes de marcar Sí. Guarda para
+generar la propuesta del día: prioridad alta primero, cobertura de mínimos
+seguida de refuerzo a objetivos. No se considera apto al personal de otro
+oficio, no se duplica una persona en el mismo bloque y se bloquean tareas
+sin frente liberado o sin mínimo. El algoritmo es una heurística, no una
+garantía matemática de plazo óptimo ni una autorización de ejecución.
+
+La marcación de entrada/salida de E autenticado se guarda en el servidor.
+Si el trabajador figura en la jornada de hoy (fecha de Santiago), el servidor
+actualiza la disponibilidad y envía la nueva propuesta a B sin recargar.
+Un trabajador ausente sin marcación debe ser confirmado por B: edita el estado
+a Ausente y guarda. Las jornadas se conservan por fecha y etapa; una versión
+antigua no puede sobrescribir una marcación nueva. Las tareas y la dotación
+de otra fecha requieren preparación explícita; no se presume que un plan
+previo se repite. Las propuestas recalculan el día, no registran ejecución
+histórica de cada bloque ni cambian automáticamente la Gantt. Validar
+precedencias, competencias, permisos y descansos con Prevención; informar
+eventuales atrasos a Dirección y costos con los flujos existentes.
+
+La opción de IA solicita recomendaciones a OpenAI Responses API con
+`OPENAI_API_KEY` y `OPENAI_MODEL` del entorno del agente B, igual que
+el módulo de Costos. Envía solo cantidades de personal y tareas numeradas,
+sin nombres ni identificadores. No guarda la clave y la planificación local
+sigue operativa ante falta de conexión, credencial o respuesta del proveedor.
+Pruebas sin Qt ni API externa: `python -m pruebas.plan_diario`.
+
+
+### Control de costos y simulación de medidas (C)
+
+- En Control de costos se registra el presupuesto y el gasto acumulado por etapa (CLP). Se muestra el consumo del presupuesto y el **sobrecosto real (%)**: `max(gasto - presupuesto, 0) / presupuesto * 100`. Sin presupuesto positivo el porcentaje no es calculable. Gastar menos que el presupuesto no implica ahorro final.
+- En «Simular medidas de control de costos» se informa el gasto futuro pendiente sin intervención, se elige la medida (refuerzo, redistribución, reprogramación, optimización de compras u otra) y se ingresan su costo y ahorro futuro bruto estimado. El escenario compara `gasto + pendiente` frente a `gasto + pendiente + costo - ahorro`; el ahorro neto es ahorro bruto menos costo. Los porcentajes de sobrecosto usan el mismo presupuesto; la diferencia se expresa en puntos porcentuales.
+- La simulación nunca altera el gasto real, aprueba compras ni autoriza una medida. Requiere supuestos manuales y válidos (el ahorro no puede superar el gasto pendiente). Se conserva un escenario calculado por etapa en la sesión y se invalida si cambian montos o supuestos. Los importes individuales conservan el rango de los controles existentes (0–2.147.483.647 CLP).
+- «Crear informe con la simulación» genera un borrador revisable con montos, porcentajes, fórmulas y acción propuesta. «Guardar informe» conserva la copia en SQLite mediante el sistema existente; «Enviar informe» del panel remite el escenario vigente y los indicadores a Dirección (A) o a un destinatario permitido. Los valores y escenarios de C no se recargan automáticamente desde el historial al reiniciar. No se modifica el protocolo ni el servidor.
+- Prueba de cálculo e integración: `python pruebas/simulacion_costos.py`. Incluye sobrecosto real, presupuesto cero, medida favorable y desfavorable, supuestos inválidos, aislamiento, invalidación, guardado de informe y envío a A.
+
+### Diagnóstico predictivo de costos (informes C)
+
+En **Informes > Diagnóstico predictivo · texto libre e IA** se puede pegar un informe, contexto opcional y el ingreso total de venta (CLP, misma base de IVA e impuestos que los costos). El panel y la simulación vigente aportan los valores financieros confirmados; el presupuesto de costos no se confunde con ingresos. El motor calcula sobrecosto real/proyectado, ahorro neto, utilidad y margen (utilidad/venta × 100), sin permitir que la IA modifique estas cifras. Sin costo final o ingreso confirmado, marca la información faltante en vez de inventar datos. El borrador respeta las cinco secciones Markdown de diagnóstico, partidas, ganancia, plan priorizado y metodología; se puede revisar en «Vista previa Markdown» y guardar en el historial existente.
+
+- **Diagnóstico local:** funciona sin API; utiliza umbrales orientativos de 0/10/20% y una puntuación preventiva marcada [SUPUESTO] donde faltan datos. No interpreta texto libre, ni mide precios de mercado ni predice estadísticamente. La confianza indicada es un indicador conservador de cobertura de cuatro datos básicos (máximo 48%), no una probabilidad de acierto.
+- **Analizar con IA:** integra Responses API, instrucción especializada en 80/20, partidas, desviaciones, seguridad y acciones. Se valida un esquema JSON estricto de las seis áreas y se renderiza localmente en Markdown. No hay cotizaciones en tiempo real ni cálculo automático de ahorros desde texto libre. Verificar las recomendaciones y no comprometer recursos sin validación.
+- Para habilitar la IA, configura `OPENAI_API_KEY` como variable de entorno en tu computador antes de arrancar NexoObra. Puedes ajustar `OPENAI_MODEL` (predeterminado `gpt-5-mini`, sujeto a acceso). No introduzcas la clave en informes ni en GitHub. Se requiere conexión a Internet y el uso de la API puede generar costos. Antes de enviar el texto se solicita consentimiento; el adaptador pide `store: false` y no registra la clave. El servicio remoto puede aplicar sus políticas de tratamiento de datos. Si falla la llamada, se genera el informe local etiquetado, sin simular una respuesta de IA.
+- `python pruebas/diagnostico_costos.py` valida la estructura, cifras, reglas, el adaptador con respuesta simulada y el flujo de PyQt6. No requiere API real. No se modifica servidor, permisos ni Gantt.
+
+
+### Impacto económico de atrasos y desperdicios — Agente C
+
+En **Control de costos**, selecciona una etapa, ingresa su presupuesto y gasto
+acumulado, y abre **Analizar atrasos y desperdicios**. La opción Actualizar días
+desde Gantt consulta la planificación en modo lectura (etapa activa, obra,
+avance, atraso real y atraso adicional programado). La consulta no modifica
+el plazo aprobado. Los días pueden corregirse manualmente con respaldo.
+
+Ingresa los costos incrementales por día, el costo normal pendiente de la etapa
+(sin las pérdidas futuras), y hasta cuatro materiales con cantidad desperdiciada
+real y prevista, unidad y precio. Introduce los porcentajes de reducción
+esperados y el costo de ejecutar las medidas para ver el ahorro neto y la
+proyección con y sin intervención. El informe resultante puede guardarse por
+el flujo de informes existente.
+
+Las pérdidas históricas son parte del gasto acumulado: no se duplican en el
+costo final. La proyección suma el gasto acumulado, el pendiente normal y
+las pérdidas adicionales futuras. El ahorro estima exclusivamente pérdidas
+futuras que se podrían evitar, menos el costo de la medida. Evita considerar
+dos veces conceptos coincidentes; valida los supuestos con Planificación,
+Compras y Prevención. Los importes son CLP, no tarifas de mercado consultadas.
+No se recortan controles de seguridad/calidad para producir ahorros.
+
+Prueba reproducible sin Qt ni API externa: `python -m pruebas.impacto_costos`.
+
+
+
+### Demo de cuatro obras
+
+Abrir `Abrir_NexoObra.bat` (o `python demo.py`). La nueva base local `datos_demo/nexoobra_cuatro_obras_demo.db` se inicializa una sola vez y conserva cambios; la base demo anterior no se reemplaza. Selecciona una obra desde Dirección o Supervisión. En Planificación selecciona obra y etapa.
+
+| Obra ficticia | Avance medio inicial | Escenario |
+|---|---:|---|
+| Edificio Los Alerces | 5% | Obras preliminares en ejecución |
+| Condominio Parque Norte | 25% | Fundaciones en curso, 4 días de atraso |
+| Centro Logístico Cordillera | 75% | Instalaciones en curso, 3 días de atraso |
+| Centro Comunitario La Plaza | 100% | Obra finalizada, 2 días de atraso histórico |
+
+El avance es el promedio simple de las cinco etapas, no una ponderación financiera. El cronograma es relativo y los datos son ficticios. Los costos, incidentes y dotación no se precargan como indicadores reales. Las evaluaciones de seguridad ficticias se marcan como Demo. Las cuentas demo B1 a B20 corresponden a etapas distintas; cada obra dispone de cinco etapas. Este cambio no modifica las bases reales ni las reglas de autorización. 
+
+Prueba de datos: `python pruebas/demo_escenarios.py`.
+
+### Identidad visual común
+
+Todos los agentes usan Poppins y la paleta oscura de Dirección (`comun/tema_nexoobra.py`). La leyenda compartida de Gantt identifica turquesa = avance ejecutado, verde azulado = trabajo pendiente y naranja = días adicionales de atraso real o previsto (el mayor de ambos). La suma de estos días extiende la secuencia programada; no equivale a una medición de ruta crítica.
+
+### Interfaz unificada y actualización de integración
+
+El acceso normal y el lanzador de demostración muestran el nombre de usuario
+autenticado y su cargo en la cabecera de cada agente. A, B, C, D, 0 y F
+utilizan navegación lateral de escritorio; E conserva la interfaz móvil.
+La asistencia de E espera la conexión autenticada y confirma cada entrada o
+salida con el servidor antes de abrir el registro. La consulta de estado no
+equivale a una marcación. El formulario de reportes y de voz de E sigue siendo
+una demostración local, no un envío de incidentes.
+
+Verificación local: `python -m pruebas.integracion_agentes`,
+`python -m pruebas.menu_lateral`, `python -m pruebas.perfil_usuario`,
+`python demo.py --prueba`. Las pruebas de IA son simuladas; se requiere
+configuración de la API real para validar el proveedor. La gestión ambiental
+continúa pendiente de integración y revisión.
+
+### Prevención en Dirección
+
+En la pestaña **Prevención**, Dirección consulta las últimas 200 evaluaciones
+de seguridad remitidas por D a A, correspondientes a la obra seleccionada.
+Puede filtrar por etapa y gravedad, ver los totales de la selección y el mayor
+costo estimado individual (no una suma de pérdidas), y preparar una directiva
+para solicitar medidas, responsables y plazos a D si está conectado.
+La consulta no modifica reportes y omite datos personales de la tabla.
+El último informe de la sesión se muestra por separado. El número de
+evaluaciones no representa accidentes únicos ni casos cerrados; la ausencia
+de evaluaciones no demuestra seguridad. Las bases demo nuevas incluyen
+ejemplos ficticios etiquetados; las bases existentes no se alteran.
+
+Pruebas: `python -m pruebas.prevencion`, `python -m pruebas.integracion_agentes`.

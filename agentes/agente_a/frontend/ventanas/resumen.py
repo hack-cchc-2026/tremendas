@@ -2,7 +2,7 @@ from PyQt6.QtCore import Qt, QRectF, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPen, QFontMetrics
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget, QPushButton
 from ..estilo import etiqueta, tarjeta
-from comun.tema_nexoobra import icono, AZUL, TURQUESA
+from comun.tema_nexoobra import icono, AZUL, TURQUESA, BARRA_PENDIENTE, NARANJA, leyenda_gantt
 
 
 class Cronograma(QWidget):
@@ -16,6 +16,8 @@ class Cronograma(QWidget):
     def mostrar(self, filas, total):
         self.filas = filas
         self.total = total
+        detalles = [f"{c[0]} · {c[1]}: {atraso} días de atraso real o previsto" for c, _, _, _, _, atraso in filas if atraso]
+        self.setToolTip("Naranja = días adicionales de atraso real o previsto.\n" + "\n".join(detalles))
         self.setMinimumHeight(max(160, 45 + 34 * len(filas)))
         self.update()
 
@@ -60,13 +62,13 @@ class Cronograma(QWidget):
             x = izq + largo*(inicio-1)/self.total
             w = largo*dias/self.total
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor("#4D8580"))
+            p.setBrush(QColor(BARRA_PENDIENTE))
             p.drawRoundedRect(QRectF(x,y+10,max(1,w),14),5,5)
             if avance:
-                p.setBrush(QColor("#33E2CA"))
+                p.setBrush(QColor(TURQUESA))
                 p.drawRoundedRect(QRectF(x,y+10,w*avance/100,14),5,5)
             if atraso:
-                p.setBrush(QColor("#FFA54F"))
+                p.setBrush(QColor(NARANJA))
                 p.drawRoundedRect(QRectF(x+w,y+10,largo*atraso/self.total,14),5,5)
         p.setPen(QPen(QColor("#46505A"), 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
@@ -97,7 +99,11 @@ class ResumenObra(QWidget):
         gl.addLayout(fila)
         self.cronograma = Cronograma()
         gl.addWidget(self.cronograma)
-        gl.addWidget(etiqueta("Turquesa: completado · Verde azulado: pendiente · Naranja: atraso. Sin duración estimada se reserva 1 día.", "pista"))
+        gl.addWidget(leyenda_gantt())
+        self.atraso_total=etiqueta("","pista")
+        self.atraso_total.setStyleSheet("color:#FFA54F;font-weight:bold")
+        gl.addWidget(self.atraso_total)
+        gl.addWidget(etiqueta("Sin duración estimada se reserva 1 día.", "pista"))
         izquierda.addWidget(gantt)
         riesgo, rl=tarjeta()
         rl.addWidget(etiqueta("Riesgos de dotación","tituloTarjeta"))
@@ -135,7 +141,10 @@ class ResumenObra(QWidget):
         self.estado_riesgo.setStyleSheet("color:#FF8782" if criticos else "color:#FFB46A" if activos else "")
 
     def mostrar_gantt(self, titulo, filas, total):
-        self.estado.setText(f"{len(filas)} etapas · {total} días" if filas else "Sin etapas activas")
+        avance = sum(fila[4] for fila in filas) / len(filas) if filas else 0
+        self.estado.setText(f"{len(filas)} etapas · {total} días · Avance medio {avance:.1f}%" if filas else "Sin etapas activas")
+        demora=sum(fila[5] for fila in filas)
+        self.atraso_total.setText(f"Extensión del cronograma por atrasos: {demora} días" if demora else "Sin días de atraso registrados o previstos")
         self.cronograma.mostrar(filas, total)
 
     def mostrar_informe(self, rol, texto):

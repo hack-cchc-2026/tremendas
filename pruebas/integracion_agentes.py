@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         print('OK Gantt y metas')
         c.presupuesto.setValue(100)
         c.gasto.setValue(115)
-        assert 'Exceso' in c.saldo.text() and '#b23920' in c.saldo.styleSheet()
+        assert 'Exceso' in c.saldo.text() and '#FF8782' in c.saldo.styleSheet()
         c.fase.setValue(2)
         assert c.gasto.value()==0
         c.fase.setValue(1)
@@ -58,7 +58,23 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         esperar(lambda:'Exceso' in a.informes['C'].text())
         clientes[-1].enviar_senal('D','B2 · riesgo')
         esperar(lambda:d.fase.value()==2)
-        print('OK costos, color y seguridad')
+        d.gravedad.setCurrentText("Grave")
+        d.costo.setValue(123456)
+        d.combo.setCurrentText("A")
+        d.b_enviar.click()
+        vista_prev=a.vistas["prevencion"]
+        a.botones["prevencion"].click()
+        esperar(lambda:vista_prev.tabla.rowCount()==1)
+        assert vista_prev.filas[0]["etapa"]=="B2"
+        assert vista_prev.filas[0]["gravedad"]=="Grave"
+        assert vista_prev.kpis[2].text()=="1"
+        vista_prev.gravedad.setCurrentText("Leve")
+        assert vista_prev.tabla.rowCount()==0
+        vista_prev.gravedad.setCurrentIndex(0)
+        vista_prev.solicitar.click()
+        assert a.combo.currentText()=="D" and "Prevención" in a.entrada.text()
+        a.entrada.clear()
+        print('OK costos, color y seguridad; evaluación D→A y seguimiento')
         for v in (b,c,d):
             v.b_informes.click()
             assert v.informes.texto.toPlainText()
@@ -69,9 +85,11 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         print('OK informes en SQLite')
         w=e.vistas
         for tipo in ('entrada','salida'):
+            esperar(lambda:getattr(w['menu'],tipo).isEnabled())
             getattr(w['menu'],tipo).click()
+            assert e.pila.currentWidget()==w[tipo]
             w[tipo].confirmar.emit(tipo)
-            assert e.pila.currentWidget()==w['asistencia']
+            esperar(lambda:e.pila.currentWidget()==w['asistencia'])
             e.volver.click()
         w['menu'].navegar.emit('voz')
         w['voz'].accion.click()
@@ -95,6 +113,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         a.nueva.emit("Obra norte")
         esperar(lambda: a.obras.currentData()==2 and cero.obras.count()==2)
         assert a.planificacion.tabla.rowCount()==0
+        esperar(lambda:vista_prev.cargado and vista_prev.tabla.rowCount()==0)
         a.planificacion.cambio.emit("agregar","Losas","")
         esperar(lambda: a.planificacion.tabla.rowCount()==1)
         assert a.planificacion.tabla.item(0,0).text()=="B4"

@@ -1,5 +1,7 @@
 from PyQt6.QtCore import Qt
 from comun.inicio import formato_celular
+from comun.tema_nexoobra import cargar_fuentes, marca
+from comun.perfil_usuario import PerfilUsuario
 from PyQt6.QtWidgets import QScrollArea, QSizePolicy, QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout
 from .estilo import ESTILO, etiqueta, boton
 from .ventanas.menu import MenuObrero
@@ -14,6 +16,7 @@ from .ventanas.voz import Voz
 class VentanaE(QWidget):
     def __init__(self, ident):
         super().__init__()
+        cargar_fuentes()
         self.id = ident
         self.setWindowTitle("NexoObra | " + ident + " · Terreno")
         formato_celular(self)
@@ -22,11 +25,10 @@ class VentanaE(QWidget):
         layout.setContentsMargins(14, 16, 14, 16)
         layout.setSpacing(12)
         encabezado = QHBoxLayout()
-        marca = etiqueta("NexoObra", "marca")
-        marca.setWordWrap(False)
-        encabezado.addWidget(marca)
+        encabezado.addWidget(marca(compacta=True))
         encabezado.addStretch()
-        encabezado.addWidget(etiqueta("Terreno  /  " + ident, "perfil"))
+        self.perfil_usuario = PerfilUsuario("Terreno", ident, compacto=True)
+        encabezado.addWidget(self.perfil_usuario)
         layout.addLayout(encabezado)
         self.volver = boton("Volver", None, "enlace")
         self.volver.setStyleSheet("text-align:left")
@@ -47,7 +49,11 @@ class VentanaE(QWidget):
             self.pila.addWidget(vista)
         self.aviso = etiqueta("", "aviso")
         layout.addWidget(self.aviso)
-        layout.addWidget(etiqueta("DEMO LOCAL    /    Sin envío de datos", "pie"))
+        self.pie = etiqueta("DEMO LOCAL    /    Sin envío de datos", "pie")
+        layout.addWidget(self.pie)
+
+    def mostrar_perfil(self, nombre):
+        self.perfil_usuario.mostrar(nombre)
 
     def mostrar_vista(self, nombre, volver):
         self.aviso.hide()

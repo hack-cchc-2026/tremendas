@@ -16,6 +16,8 @@ class Cliente(QThread):
     senal_conectados = pyqtSignal(list)
     senal_obras = pyqtSignal(dict)
     senal_plan = pyqtSignal(dict)
+    senal_jornada = pyqtSignal(dict)
+    senal_prevencion = pyqtSignal(dict)
     senal_informes = pyqtSignal(dict)
     senal_estado = pyqtSignal(str)
 
@@ -53,8 +55,12 @@ class Cliente(QThread):
             self.senal_conectados.emit(msg.get("cuerpo", []).copy())
         elif tipo == "OBRAS":
             self.senal_obras.emit(msg)
+        elif tipo == "JORNADA":
+            self.senal_jornada.emit(msg)
         elif tipo == "PLAN":
             self.senal_plan.emit(msg)
+        elif tipo == "PREVENCION":
+            self.senal_prevencion.emit(msg)
         elif tipo == "INFORMES":
             self.senal_informes.emit(msg)
         elif (tipo == "SENAL"):

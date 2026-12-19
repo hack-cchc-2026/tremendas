@@ -7,7 +7,7 @@ import time
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from servidor import plan, usuarios, obras
+from servidor import plan, usuarios, obras, jornadas, prevencion
 from servidor.almacen import informes
 import comun.protocolo as proto
 from comun.parametros import HOST, PUERTO
@@ -33,6 +33,7 @@ class Bus:
         self.conex = {}
         self.plan_lock = threading.RLock()
         plan.iniciar()
+        jornadas.iniciar()
         obras.exportar()
         self.lock = threading.Lock()
 
@@ -71,6 +72,21 @@ class Bus:
                 conex.enviar({"tipo": "PLAN", "error": str(error)})
             except (sqlite3.Error, KeyError, TypeError, OverflowError):
                 conex.enviar({"tipo": "PLAN", "error": "No se pudo actualizar la planificación."})
+
+    def gestionar_jornada(self, ident, conex, msg):
+        # Serializa cambios y notificaciones; nunca llama al proveedor de IA en el bus.
+        with self.plan_lock:
+            try:
+                respuesta,cambios=jornadas.registrar(ident,msg)
+                conex.enviar(respuesta)
+                for cambio in cambios:
+                    with self.lock:
+                        destino=self.conex.get(cambio["etapa"])
+                    if destino:destino.enviar(cambio)
+            except (ValueError,KeyError,TypeError) as error:
+                conex.enviar(dict(tipo="JORNADA",error=str(error)[:180],fecha=msg.get("fecha")))
+            except sqlite3.Error:
+                conex.enviar(dict(tipo="JORNADA",error="No fue posible guardar la jornada.",fecha=msg.get("fecha")))
 
     def supervisar(self, ident, conex, msg):
         with self.plan_lock:
@@ -192,6 +208,14 @@ class Manejador(threading.Thread):
                         conex.enviar(dict(tipo="USUARIO", ok=False, cuerpo="No se pudo guardar la cuenta."))
                 elif msg.get("tipo") == "OBRAS":
                     self.bus.supervisar(ident, conex, msg)
+                elif msg.get("tipo") == "JORNADA":
+                    self.bus.gestionar_jornada(ident, conex, msg)
+                elif msg.get("tipo") == "PREVENCION":
+                    obra = msg.get("obra")
+                    try:
+                        conex.enviar(prevencion.consultar(ident, obra))
+                    except (ValueError, sqlite3.Error):
+                        conex.enviar(dict(tipo="PREVENCION", obra=obra, error="Consulta de prevención no disponible."))
                 elif msg.get("tipo") == "PLAN":
                     self.bus.gestionar_plan(ident, conex, msg)
                 elif msg.get("tipo") in ("GUARDAR_INFORME", "LISTAR_INFORMES"):

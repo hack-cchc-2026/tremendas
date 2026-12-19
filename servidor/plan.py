@@ -83,6 +83,20 @@ def nombre_valido(nombre):
 
 def gestionar(autor, msg, conectados):
     accion = msg.get("accion", "leer")
+    if autor == "C" and accion == "leer_costos":
+        etapa = msg.get("etapa")
+        if type(etapa) is not int or not 1 <= etapa <= 999999999:
+            raise ValueError("Etapa inválida.")
+        with closing(sqlite3.connect(almacen.RUTA)) as db:
+            fila = db.execute("""SELECT a.obra,o.nombre FROM actividades a JOIN obras o ON o.id=a.obra
+                                 WHERE a.numero=? AND a.activa""", (etapa,)).fetchone()
+            if not fila:
+                raise ValueError("Etapa no disponible en Gantt.")
+            actividad = next(a for a in carta(db, fila[0]).actividades if a.responsable == f"B{etapa}")
+            return dict(tipo="PLAN", accion="leer", alcance="costos", etapa=etapa, obra=fila[0],
+                        obra_nombre=fila[1], nombre=actividad.nombre, avance=actividad.avance,
+                        atraso_real=actividad.atraso_dias, atraso_total=actividad.atraso_proyectado,
+                        atraso_adicional=max(0,actividad.atraso_proyectado-actividad.atraso_dias) if actividad.avance<100 else 0)
     if autor != "A" and not autor.startswith("B"):
         raise ValueError("Solo dirección y procesos pueden consultar la planificación.")
     with closing(sqlite3.connect(almacen.RUTA)) as db, db:

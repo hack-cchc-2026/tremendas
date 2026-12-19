@@ -1,6 +1,9 @@
 from PyQt6.QtCore import pyqtSignal, Qt
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QComboBox, QLineEdit, QPushButton, QSpinBox
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QComboBox, QLineEdit, QPushButton, QSpinBox, QHBoxLayout, QGroupBox, QFormLayout, QFrame
 from comun.parametros import ROLES
+from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes
+from comun.menu_lateral import MenuLateral
+from comun.perfil_usuario import PerfilUsuario
 
 
 class VentanaF(QWidget):
@@ -9,21 +12,23 @@ class VentanaF(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Tremendas | F · Administración")
-        self.resize(460,550)
-        self.setStyleSheet("""
-            QWidget {background:#f4f8f6;color:#153936;font:15px 'Segoe UI'}
-            #titulo {font:700 26px 'Segoe UI'}
-            #marca {color:#006e60;font:bold 14px 'Segoe UI';letter-spacing:2px}
-            QLineEdit,QComboBox,QSpinBox {padding:11px;background:white;border:1px solid #aecac4;border-radius:9px}
-            QPushButton {background:#006e60;color:white;border-radius:11px;padding:14px;font-weight:bold}
-            QPushButton:disabled {background:#749c96}
-        """)
-        layout = QVBoxLayout(self)
+        cargar_fuentes()
+        self.setWindowTitle("NexoObra | F · Administración")
+        pantalla=self.screen().availableGeometry()
+        self.resize(min(1300,pantalla.width()-36),min(850,pantalla.height()-64))
+        self.setStyleSheet(ESTILO_BASE)
+        exterior = QHBoxLayout(self)
+        exterior.setContentsMargins(0,0,0,0)
+        exterior.setSpacing(0)
+        self.menu = MenuLateral("Administración")
+        exterior.addWidget(self.menu)
+        crear = self.menu.agregar("crear","Crear usuario","personas")
+        crear.clicked.connect(lambda: self.correo.setFocus())
+        self.menu.activar("crear")
+        layout = QVBoxLayout()
+        exterior.addLayout(layout,1)
         layout.setContentsMargins(28,28,28,28)
         layout.setSpacing(12)
-        marca = QLabel("TREMENDAS    /    F")
-        marca.setObjectName("marca")
         titulo = QLabel("Crear usuario")
         titulo.setObjectName("titulo")
         self.rol = QComboBox()
@@ -42,19 +47,46 @@ class VentanaF(QWidget):
         self.estado.setWordWrap(True)
         nota = QLabel("La contraseña inicial es 1234. Se cambia al primer ingreso.")
         nota.setWordWrap(True)
-        for w in (marca,titulo,QLabel("Tipo de agente"),self.rol,QLabel("Correo electrónico"),
-                  self.correo,QLabel("Nombre de usuario"),self.ident,self.etapa,nota,self.boton,self.estado):
-            layout.addWidget(w)
-        layout.addStretch()
+        marco = QFrame()
+        marco.setObjectName("header")
+        cabecera = QHBoxLayout(marco)
+        cabecera.setContentsMargins(12,10,12,10)
+        cabecera.addWidget(titulo)
+        cabecera.addStretch()
+        self.perfil_usuario = PerfilUsuario("Administración de usuarios", "F")
+        cabecera.addWidget(self.perfil_usuario)
+        layout.addWidget(marco)
+        columnas=QHBoxLayout()
+        columnas.setSpacing(24)
+        layout.addLayout(columnas,1)
+        datos=QGroupBox("Datos de acceso")
+        form=QFormLayout(datos)
+        form.setSpacing(16)
+        form.addRow("Tipo de agente", self.rol)
+        form.addRow("Correo electrónico", self.correo)
+        form.addRow("Nombre de usuario", self.ident)
+        form.addRow(self.etapa)
+        columnas.addWidget(datos,3)
+        confirmar=QGroupBox("Configuración de la cuenta")
+        opciones=QVBoxLayout(confirmar)
+        opciones.addWidget(nota)
+        opciones.addWidget(self.boton)
+        opciones.addWidget(self.estado)
+        opciones.addStretch()
+        columnas.addWidget(confirmar,2)
+        layout.addStretch(1)
         self.rol.currentIndexChanged.connect(lambda: self.seleccionar.emit(self.rol.currentData()))
         self.boton.clicked.connect(lambda: self.crear.emit(self.rol.currentData(),self.correo.text(),self.ident.text(),self.etapa.value()))
+
+    def mostrar_perfil(self, nombre):
+        self.perfil_usuario.mostrar(nombre)
 
     def sugerir(self, mostrar_etapa):
         self.etapa.setVisible(mostrar_etapa)
         self.estado.clear()
 
     def mostrar(self, texto, ok):
-        self.estado.setStyleSheet("color:#006e60" if ok else "color:#ab3922")
+        self.estado.setStyleSheet("color:#33E2CA" if ok else "color:#FF8782")
         self.estado.setText(texto)
         if ok:
             self.correo.clear()

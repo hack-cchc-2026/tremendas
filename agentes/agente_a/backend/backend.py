@@ -7,6 +7,7 @@ from comun.reprogramacion import proponer
 
 class BackendA(Backend):
     riesgos_actualizados = pyqtSignal(list)
+    prevencion_actualizada = pyqtSignal(dict)
     propuesta_actualizada = pyqtSignal(dict)
     borrador_riesgo = pyqtSignal(str,str)
     perfil = pyqtSignal(str)
@@ -47,6 +48,9 @@ class BackendA(Backend):
             return
         if nombre == "planificacion":
             self.abrir_plan()
+        elif nombre == "prevencion":
+            self.navegar.emit(nombre)
+            self.consultar_prevencion()
         elif nombre == "reprogramacion":
             self.abrir_reprogramacion()
         else:
@@ -83,6 +87,30 @@ class BackendA(Backend):
             self.informes_recibidos[origen] = dict(msg)
             self.informe.emit(origen[0], texto[:100])
             self.detalle_informe.emit(origen[0], texto)
+            if origen == "D":
+                self.consultar_prevencion()
+
+    def consultar_prevencion(self):
+        if self.plan_disponible:
+            self.solicitar.emit(dict(tipo="PREVENCION", obra=self.obra))
+
+    def recibir_prevencion(self, msg):
+        if msg.get("obra") == self.obra:
+            self.prevencion_actualizada.emit(msg)
+
+    def preparar_prevencion(self, etapa):
+        if "D" not in self.destinos:
+            self.aviso.emit("Prevención no está conectada.")
+            return
+        if etapa and etapa not in [a.responsable for a in self.carta.actividades]:
+            self.aviso.emit("Selecciona una etapa activa de la obra.")
+            return
+        objetivo = f"etapa {etapa}" if etapa else f"obra {self.obra}"
+        texto = (f"Prevención · {objetivo}: confirmar estado de evaluaciones, "
+                 "medidas correctivas, responsable y plazo de seguimiento. "
+                 "Informar a Dirección los riesgos pendientes de control.")
+        self.borrador_riesgo.emit("D", texto)
+        self.navegar.emit("directiva")
 
     def riesgos_obra(self):
         filas=[]
@@ -223,6 +251,7 @@ class BackendA(Backend):
         titulo = f"Carta Gantt · {len(filas)} etapas · Día 1 a {total}" if filas else "Sin etapas activas"
         self.gantt.emit(titulo, filas, total)
         self.publicar_riesgos()
+        self.consultar_prevencion()
         if msg["accion"] == "reprogramar":
             self.estado.emit("Reprogramación guardada en el servidor.")
             self.aviso.emit("Reprogramación aprobada. La carta Gantt se actualizó.")

@@ -10,6 +10,10 @@ TURQUESA = "#33E2CA"
 AZUL = "#55A9FF"
 TEXTO = "#F5F7FA"
 BORDE = "#46505A"
+TARJETA = "#1B222A"
+BARRA_PENDIENTE = "#4D8580"
+NARANJA = "#FFA54F"
+ERROR = "#FF8782"
 
 def cargar_fuentes():
     for p in Path(__file__).with_name("recursos").glob("*.ttf"):
@@ -64,8 +68,86 @@ def icono(tipo, color=TURQUESA, tam=28):
     p.end()
     return QIcon(pix)
 
-def marca():
+def marca(compacta=False):
     w=QWidget(); w.setObjectName("marcaContenedor"); lay=QHBoxLayout(w);lay.setContentsMargins(0,0,0,0);lay.setSpacing(8)
-    l=QLabel(); l.setPixmap(icono("marca",tam=44).pixmap(QSize(44,44)));lay.addWidget(l)
-    t=QLabel("NexoObra");t.setObjectName("marcaNexo");lay.addWidget(t);lay.addStretch()
+    tam=32 if compacta else 44
+    l=QLabel(); l.setPixmap(icono("marca",tam=tam).pixmap(QSize(tam,tam)));lay.addWidget(l)
+    t=QLabel("NexoObra");t.setObjectName("marcaNexo")
+    if compacta:t.setStyleSheet("font-size:17pt; font-weight:bold")
+    lay.addWidget(t);lay.addStretch()
     return w
+
+
+# Tema compartido: mismos colores y Poppins del panel Dirección de obra.
+ESTILO_BASE = """
+QWidget, QDialog {background:#101216;color:#F5F7FA;font:10pt 'Poppins'}
+QLabel {background:transparent}
+QWidget#marcaContenedor {background:transparent}
+QFrame#header {background:#171D24;border-bottom:1px solid #46505A}
+QScrollArea#menuScroll,QFrame#menu {background:#171D24;border:none}
+QWidget#perfilUsuario {background:transparent}
+QLabel#avatar {background:#33E2CA;color:#071B29;font-size:16pt;font-weight:bold;border-radius:20px}
+QLabel#cargoUsuario {color:#F5F7FA;font-size:11pt;font-weight:bold}
+QLabel#nombrePerfil {color:#C5CED8;font-size:10pt}
+QLabel#tituloMenu {color:#F5F7FA;font-size:14pt;font-weight:bold}
+QPushButton#menuBoton {background:#242A31;color:#F5F7FA;border:1px solid #46505A;
+    border-radius:8px;padding:9px 12px;text-align:left;font-size:10pt;font-weight:400}
+QPushButton#menuBoton:hover {background:#34434E;border-color:#55A9FF}
+QPushButton#menuBoton[activo="true"] {background:#33E2CA;color:#071B29;border-color:#33E2CA}
+QPushButton#menuBoton:disabled {background:#20262D;color:#8C97A3;border-color:#39424B}
+QLabel#marcaNexo {font-size:24pt;font-weight:bold;color:#F5F7FA}
+QLabel#marca {color:#33E2CA;font-weight:bold}
+QLabel#titulo {font-size:23pt;font-weight:bold;color:#F5F7FA}
+QLabel#h,QLabel#tituloTarjeta {font-size:15pt;font-weight:bold}
+QLabel#suave,QLabel#pista,QLabel#subtitulo {color:#C5CED8;font-size:9pt}
+QLabel#dato,QLabel#destacado {color:#33E2CA;font-size:13pt;font-weight:bold}
+QLabel#aviso,QLabel#alerta,QLabel#demo {background:#4E331B;color:#FFD9A4;padding:9px;border-radius:8px}
+QFrame#card,QFrame#tarjeta {background:#1B222A;border:1px solid #46505A;border-radius:12px}
+QFrame#card QLabel,QFrame#tarjeta QLabel {background:transparent}
+QGroupBox {background:#1B222A;border:1px solid #46505A;border-radius:10px;margin-top:14px;padding:14px 10px 10px}
+QGroupBox::title {subcontrol-origin:margin;left:14px;padding:0 6px;color:#F5F7FA;font-weight:bold}
+QLineEdit,QSpinBox,QDoubleSpinBox,QComboBox,QDateEdit,QTimeEdit,QDateTimeEdit,QPlainTextEdit,QTextEdit {
+    background:#242A31;color:#F5F7FA;border:1px solid #596675;border-radius:7px;padding:7px;
+    selection-background-color:#33E2CA;selection-color:#071B29}
+QComboBox QAbstractItemView,QListWidget,QCalendarWidget QAbstractItemView {
+    background:#242A31;color:#F5F7FA;selection-background-color:#33E2CA;selection-color:#071B29}
+QLineEdit:focus,QSpinBox:focus,QDoubleSpinBox:focus,QComboBox:focus,QDateEdit:focus,QPlainTextEdit:focus {border:1px solid #33E2CA}
+QPushButton {background:#33E2CA;color:#071B29;border:1px solid #33E2CA;border-radius:7px;padding:10px 14px;font-weight:500}
+QPushButton:hover {background:#55A9FF;border-color:#55A9FF}
+QPushButton:disabled {background:#39424B;color:#A1ABB5;border-color:#39424B}
+QHeaderView::section {background:#242A31;color:#F5F7FA;padding:8px;border:0;border-bottom:1px solid #46505A;font-weight:bold}
+QTableWidget {background:#171D24;alternate-background-color:#1B222A;gridline-color:#46505A;
+    border:1px solid #46505A;selection-background-color:#33E2CA;selection-color:#071B29}
+QTableCornerButton::section {background:#242A31;border:1px solid #46505A}
+QTabWidget::pane {border:1px solid #46505A}
+QTabBar::tab {background:#242A31;padding:10px;color:#C5CED8}
+QTabBar::tab:selected {color:#33E2CA;border-bottom:2px solid #33E2CA}
+QProgressBar {background:#242A31;border:0;border-radius:5px;text-align:center}
+QProgressBar::chunk {background:#33E2CA;border-radius:5px}
+QScrollArea {background:transparent;border:none}
+QScrollBar:vertical {background:#171D24;width:12px;margin:0}
+QScrollBar::handle:vertical {background:#596675;min-height:25px;border-radius:5px}
+QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0}
+QScrollBar:horizontal {background:#171D24;height:12px;margin:0}
+QScrollBar::handle:horizontal {background:#596675;min-width:25px;border-radius:5px}
+QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal {width:0}
+QToolTip {background:#242A31;color:#F5F7FA;border:1px solid #46505A}
+QCalendarWidget QToolButton {background:#242A31;color:#F5F7FA}
+QCheckBox {color:#F5F7FA;spacing:8px}
+"""
+
+def leyenda_gantt():
+    """Misma leyenda en resumen, carta detallada, reprogramación y supervisión."""
+    from PyQt6.QtWidgets import QVBoxLayout
+    box=QWidget()
+    l=QVBoxLayout(box);l.setContentsMargins(0,3,0,3);l.setSpacing(5)
+    fila=QHBoxLayout();fila.setContentsMargins(0,0,0,0)
+    for color, nombre in ((TURQUESA,"Turquesa · Avance ejecutado"),(BARRA_PENDIENTE,"Verde azulado · Pendiente"),(NARANJA,"Naranja · Atraso")):
+        sw=QLabel();sw.setFixedSize(16,12);sw.setStyleSheet("background:"+color+";border-radius:3px")
+        label=QLabel(nombre);label.setWordWrap(True);label.setStyleSheet("color:#F5F7FA;font-size:9pt")
+        fila.addWidget(sw);fila.addWidget(label,1)
+    l.addLayout(fila)
+    explica=QLabel("Naranja = días adicionales de atraso real o previsto (el mayor de ambos). Se suman al plazo base y pueden desplazar las etapas siguientes.")
+    explica.setWordWrap(True);explica.setStyleSheet("color:"+NARANJA+";font-size:9pt;font-weight:bold")
+    l.addWidget(explica)
+    return box

@@ -1,7 +1,10 @@
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QVBoxLayout, QHBoxLayout,
-                             QPlainTextEdit, QPushButton, QScrollArea)
+                             QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QFrame)
 from agentes.agente_a.frontend.ventanas.resumen import Cronograma
+from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes, leyenda_gantt
+from comun.menu_lateral import MenuLateral
+from comun.perfil_usuario import PerfilUsuario
 
 
 class Ventana0(QWidget):
@@ -10,40 +13,58 @@ class Ventana0(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Tremendas | 0 · Dirección general")
-        self.resize(985, 710)
-        self.setStyleSheet("""
-            QWidget { background:#f2f6f7; color:#14374a; font:15px 'Segoe UI' }
-            QLabel#titulo { font:bold 26px 'Segoe UI' }
-            QLabel#dato { color:#006b61; font:bold 16px 'Segoe UI' }
-            QComboBox,QPlainTextEdit,QScrollArea { background:white; padding:9px;
-                border:1px solid #cadcde; border-radius:8px }
-            QPushButton { background:#007469;color:white;font-weight:bold;padding:12px;border-radius:8px }
-            QPushButton:disabled { background:#81989b }
-        """)
-        raiz = QVBoxLayout(self)
+        cargar_fuentes()
+        self.setWindowTitle("NexoObra | 0 · Dirección general")
+        pantalla=self.screen().availableGeometry()
+        self.resize(min(1400,pantalla.width()-36),min(900,pantalla.height()-64))
+        self.setStyleSheet(ESTILO_BASE)
+        exterior = QHBoxLayout(self)
+        exterior.setContentsMargins(0,0,0,0)
+        exterior.setSpacing(0)
+        self.menu = MenuLateral("Supervisión de obras")
+        exterior.addWidget(self.menu)
+        self.menu.agregar("panel","Resumen","inicio").clicked.connect(lambda: self.mostrar_vista("panel"))
+        self.menu.agregar("calidad","Evaluación de calidad","prevencion").clicked.connect(lambda: self.mostrar_vista("calidad"))
+        raiz = QVBoxLayout()
+        exterior.addLayout(raiz,1)
         raiz.setContentsMargins(28,24,28,18)
         raiz.setSpacing(12)
-        cabecera = QHBoxLayout()
+        marco = QFrame()
+        marco.setObjectName("header")
+        cabecera = QHBoxLayout(marco)
+        cabecera.setContentsMargins(12,10,12,10)
         titulo = QLabel("Supervisión de obras")
         titulo.setObjectName("titulo")
         cabecera.addWidget(titulo)
         cabecera.addStretch()
-        cabecera.addWidget(QLabel("Obra"))
+        self.perfil_usuario = PerfilUsuario("Director general", "0")
+        cabecera.addWidget(self.perfil_usuario)
+        raiz.addWidget(marco)
+        fila_obra = QHBoxLayout()
+        fila_obra.addWidget(QLabel("Obra"))
         self.obras = QComboBox()
         self.obras.setMinimumWidth(255)
         self.obras.activated.connect(lambda _: self.seleccionar.emit(self.obras.currentData()))
-        cabecera.addWidget(self.obras)
-        raiz.addLayout(cabecera)
+        fila_obra.addWidget(self.obras,1)
+        raiz.addLayout(fila_obra)
         self.resumen = QLabel("Cargando obras…")
         self.resumen.setObjectName("dato")
         raiz.addWidget(self.resumen)
-        raiz.addWidget(QLabel("Carta Gantt    ·    Verde oscuro = completado    ·    Verde claro = pendiente    ·    Naranja = atraso"))
+        self.pila = QStackedWidget()
+        raiz.addWidget(self.pila,1)
+        panel = QWidget()
+        resumen_layout = QVBoxLayout(panel)
+        resumen_layout.addWidget(QLabel("Carta Gantt"))
+        resumen_layout.addWidget(leyenda_gantt())
+        self.pila.addWidget(panel)
         scroll = QScrollArea()
         self.gantt = Cronograma()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self.gantt)
-        raiz.addWidget(scroll, 3)
+        resumen_layout.addWidget(scroll,1)
+        calidad = QWidget()
+        calidad_layout = QVBoxLayout(calidad)
+        self.pila.addWidget(calidad)
         inferior = QHBoxLayout()
         formulario = QVBoxLayout()
         formulario.addWidget(QLabel("Calidad de la obra"))
@@ -66,9 +87,17 @@ class Ventana0(QWidget):
         self.historial.setReadOnly(True)
         registro.addWidget(self.historial)
         inferior.addLayout(registro, 3)
-        raiz.addLayout(inferior, 2)
+        calidad_layout.addLayout(inferior, 1)
         self.estado = QLabel()
         raiz.addWidget(self.estado)
+        self.mostrar_vista("panel")
+
+    def mostrar_perfil(self, nombre):
+        self.perfil_usuario.mostrar(nombre)
+
+    def mostrar_vista(self, clave):
+        self.pila.setCurrentIndex(0 if clave=="panel" else 1)
+        self.menu.activar(clave)
 
     def listar(self, opciones, actual):
         self.obras.clear()

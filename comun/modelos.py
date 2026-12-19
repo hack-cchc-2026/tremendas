@@ -84,9 +84,11 @@ class EvaluacionSeguridad(Reportes):
 class ReporteEconomico(Reportes):
     presupuesto: int = 0
     gasto: int = 0
+    simulacion: dict | None = None
 
     def datos(self):
-        return dict(super().datos(), saldo=self.presupuesto - self.gasto)
+        from comun.costos import indicadores
+        return dict(super().datos(), **indicadores(self.presupuesto, self.gasto))
 
 
 @dataclass

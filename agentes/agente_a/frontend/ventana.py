@@ -13,6 +13,7 @@ from .ventanas.planificacion import CartaGanttObra
 from .ventanas.area import VistaArea, VistaPendiente, VistaPlanificacion
 from .ventanas.directiva import VistaDirectiva
 from .ventanas.riesgos import VistaRiesgos
+from .ventanas.prevencion import VistaPrevencion
 from .ventanas.reprogramacion import VistaReprogramacion
 
 
@@ -122,7 +123,7 @@ class VentanaA(QWidget):
             "ambiental": VistaPendiente("Gestión ambiental · RCD","Integración ambiental pendiente en esta versión."),
             "area_plan": VistaPlanificacion(),
             "costos": VistaArea("Costos"),
-            "prevencion": VistaArea("Prevención"),
+            "prevencion": VistaPrevencion(),
             "trabajadores": VistaPendiente("Trabajadores","Sin datos de trabajadores disponibles para Dirección."),
             "riesgos": VistaRiesgos(),
             "reprogramacion": VistaReprogramacion(),
@@ -155,6 +156,7 @@ class VentanaA(QWidget):
 
     def mostrar_conexion(self,destinos,texto,conectado):
         self.vistas["directiva"].mostrar_destinos(destinos)
+        self.vistas["prevencion"].habilitar("D" in destinos and conectado)
         if not conectado:
             self.b_plan.setEnabled(False)
             self.avisar(texto)
@@ -185,6 +187,7 @@ class VentanaA(QWidget):
 
     def reiniciar_obra(self):
         self.planificacion.nombre.clear()
+        self.vistas["prevencion"].reiniciar()
         for rol in "BCD":
             self.mostrar_informe(rol, "Sin informes")
             self.mostrar_detalle(rol, "Sin informes")

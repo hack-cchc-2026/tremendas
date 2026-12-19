@@ -1,4 +1,5 @@
 from pathlib import Path
+from comun.tema_nexoobra import cargar_fuentes, ESTILO_BASE
 from PyQt6.QtCore import Qt, QSize, pyqtSignal
 from PyQt6.QtGui import QPixmap, QIcon
 from PyQt6.QtWidgets import (QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout,
@@ -21,7 +22,7 @@ class Campo(QWidget):
         self.editor.setAccessibleName(nombre)
         self.editor.setMaxLength(256 if secreto else 40)
         self.etiqueta = QLabel(nombre, self)
-        self.etiqueta.setStyleSheet("background:black; padding:0 6px; font-size:15px")
+        self.etiqueta.setStyleSheet("background:#101216; padding:0 6px; font-size:15px")
         self.etiqueta.adjustSize()
         self.etiqueta.move(18, 0)
         self.etiqueta.setBuddy(self.editor)
@@ -59,19 +60,20 @@ class Inicio(QDialog):
 
     def __init__(self, ident="", movil=False):
         super().__init__()
+        cargar_fuentes()
         self.setWindowTitle("NexoObra · Iniciar sesión")
-        self.setStyleSheet("""
-            QDialog, QWidget {background:black; color:white; font:16px 'Segoe UI'}
-            QLineEdit {padding:0 14px; border:1px solid #c2c6c8; border-radius:13px; font-size:18px}
-            QLineEdit:focus {border:2px solid #35cfb7}
-            QPushButton {background:#007f75; font:bold 19px 'Segoe UI'; border:none; border-radius:28px}
-            QPushButton:hover {background:#009384}
-            QPushButton:disabled {background:#17403d; color:#b6cfca}
-            QPushButton#ayuda {background:black;color:#8af1dd;font:17px 'Segoe UI'}
+        self.setStyleSheet(ESTILO_BASE + """
+            QDialog, QWidget {background:#101216; color:#F5F7FA; font:16px 'Poppins'}
+            QLineEdit {padding:0 14px; border:1px solid #596675; border-radius:13px; font-size:18px}
+            QLineEdit:focus {border:2px solid #33E2CA}
+            QPushButton {background:#33E2CA; color:#071B29; font:bold 19px 'Poppins'; border:none; border-radius:28px}
+            QPushButton:hover {background:#55A9FF}
+            QPushButton:disabled {background:#39424B; color:#A1ABB5}
+            QPushButton#ayuda {background:#101216;color:#33E2CA;font:17px 'Poppins'}
             QPushButton#ayuda:hover {text-decoration:underline}
             QToolButton {border:none;border-radius:10px}
             QToolButton:checked {border-bottom:2px solid #8af1dd}
-            QPushButton:focus,QToolButton:focus {border:1px solid #84ffe7}
+            QPushButton:focus,QToolButton:focus {border:1px solid #33E2CA}
             QLabel#estado {color:#ffbcaa; font-size:14px}
         """)
         self.movil = movil or ident.upper() == "E" or (ident.upper().startswith("E") and ident[1:].isdigit())
@@ -149,7 +151,7 @@ class Inicio(QDialog):
         self.col.addWidget(self.estado)
         self.celular = QPushButton("Vista móvil para obreros")
         self.celular.setAutoDefault(False)
-        self.celular.setStyleSheet("QPushButton {background:black;color:#aed3cc;font-size:14px;text-decoration:underline}")
+        self.celular.setStyleSheet("QPushButton {background:#101216;color:#C5CED8;font-size:14px;text-decoration:underline}")
         self.celular.setFixedHeight(28)
         self.celular.clicked.connect(self.usar_celular)
         self.col.addWidget(self.celular)
@@ -188,7 +190,7 @@ class Inicio(QDialog):
         alineacion = Qt.AlignmentFlag.AlignCenter if vertical else Qt.AlignmentFlag.AlignLeft
         self.marca.setAlignment(alineacion)
         self.titulo.setAlignment(alineacion)
-        self.titulo.setStyleSheet("font:bold %dpx 'Segoe UI'" % (30 if vertical else 37))
+        self.titulo.setStyleSheet("font:bold %dpx 'Poppins'" % (30 if vertical else 37))
         suave = Qt.TransformationMode.SmoothTransformation
         self.marca.setPixmap(self.logo.scaledToWidth(194 if vertical else 244,suave))
         if vertical:
