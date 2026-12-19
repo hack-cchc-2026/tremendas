@@ -5,6 +5,14 @@ from PyQt6.QtWidgets import (QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayou
                              QStackedWidget, QWidget, QHBoxLayout, QToolButton, QSizePolicy)
 
 
+def formato_celular(ventana):
+    pantalla = ventana.screen().availableGeometry()
+    alto = min(812, pantalla.height()-66)
+    ancho = min(390, pantalla.width()-22, max(340, round(alto*0.49)))
+    ventana.setFixedSize(ancho, alto)
+    ventana.move(pantalla.center()-ventana.rect().center())
+
+
 class Campo(QWidget):
     def __init__(self, nombre, arte, secreto=True):
         super().__init__()
@@ -66,7 +74,7 @@ class Inicio(QDialog):
             QPushButton:focus,QToolButton:focus {border:1px solid #84ffe7}
             QLabel#estado {color:#ffbcaa; font-size:14px}
         """)
-        self.movil = movil or (ident.upper().startswith("E") and ident[1:].isdigit())
+        self.movil = movil or ident.upper() == "E" or (ident.upper().startswith("E") and ident[1:].isdigit())
         arte = QPixmap(str(Path(__file__).with_name("nexo-login.png")))
         # Regiones del diseño aprobado. Los controles y el texto del formulario son nativos.
         self.logo = arte.copy(98,211,252,49)
@@ -139,6 +147,12 @@ class Inicio(QDialog):
         self.estado.setWordWrap(True)
         self.estado.setMinimumHeight(42)
         self.col.addWidget(self.estado)
+        self.celular = QPushButton("Vista móvil para obreros")
+        self.celular.setAutoDefault(False)
+        self.celular.setStyleSheet("QPushButton {background:black;color:#aed3cc;font-size:14px;text-decoration:underline}")
+        self.celular.setFixedHeight(28)
+        self.celular.clicked.connect(self.usar_celular)
+        self.col.addWidget(self.celular)
         self.col.addStretch(1)
         self.entrar.clicked.connect(lambda: self.ingresar.emit(self.usuario.text(),self.clave.text()))
         self.confirmar.clicked.connect(lambda: self.guardar.emit(self.nueva.text(),self.repetir.text()))
@@ -148,12 +162,23 @@ class Inicio(QDialog):
         self.setMinimumSize(325,515)
         ancho = min(408 if self.movil else 1090,pantalla.width()-24)
         alto = min(826 if self.movil else 720,pantalla.height()-65)
-        self.resize(ancho,alto)
+        if self.movil:
+            formato_celular(self)
+        else:
+            self.resize(ancho,alto)
         self.adaptar()
         (self.clave if ident else self.usuario).setFocus()
 
+    def usar_celular(self):
+        self.movil = True
+        self.celular.hide()
+        formato_celular(self)
+        self.adaptar()
+        self.usuario.setFocus()
+
     def adaptar(self):
         vertical = self.movil or self.width() < 810
+        self.celular.setVisible(not vertical and self.pila.currentIndex()==0)
         margen = 22 if vertical else min(60,self.width()//20)
         self.raiz.setContentsMargins(margen,10,margen,10)
         self.raiz.setSpacing(0 if vertical else 14)
@@ -191,6 +216,7 @@ class Inicio(QDialog):
         self.titulo.setText("Crea tu contraseña")
         self.clave.clear()
         self.ayuda.hide()
+        self.celular.hide()
         self.pista.show()
         self.pila.setCurrentIndex(1)
         self.nueva.setFocus()

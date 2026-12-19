@@ -1,4 +1,6 @@
-from PyQt6.QtWidgets import QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout
+from PyQt6.QtCore import Qt
+from comun.inicio import formato_celular
+from PyQt6.QtWidgets import QScrollArea, QSizePolicy, QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout
 from .estilo import ESTILO, etiqueta, boton
 from .ventanas.menu import MenuObrero
 from .ventanas.marcacion import Marcacion
@@ -13,15 +15,14 @@ class VentanaE(QWidget):
     def __init__(self, ident):
         super().__init__()
         self.id = ident
-        self.setWindowTitle("Tremendas | " + ident + " · Terreno")
-        self.resize(454, 700)
-        self.setMinimumWidth(380)
+        self.setWindowTitle("NexoObra | " + ident + " · Terreno")
+        formato_celular(self)
         self.setStyleSheet(ESTILO)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setContentsMargins(14, 16, 14, 16)
         layout.setSpacing(12)
         encabezado = QHBoxLayout()
-        marca = etiqueta("TREMENDAS", "marca")
+        marca = etiqueta("NexoObra", "marca")
         marca.setWordWrap(False)
         encabezado.addWidget(marca)
         encabezado.addStretch()
@@ -31,7 +32,11 @@ class VentanaE(QWidget):
         self.volver.setStyleSheet("text-align:left")
         layout.addWidget(self.volver)
         self.pila = QStackedWidget()
-        layout.addWidget(self.pila, 1)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.scroll.setWidget(self.pila)
+        layout.addWidget(self.scroll, 1)
         self.vistas = {
             "voz": Voz(), "menu": MenuObrero(),
             "entrada": Marcacion("entrada"), "salida": Marcacion("salida"),
@@ -47,7 +52,11 @@ class VentanaE(QWidget):
     def mostrar_vista(self, nombre, volver):
         self.aviso.hide()
         self.volver.setVisible(volver)
+        for clave, pagina in self.vistas.items():
+            politica = QSizePolicy.Policy.Preferred if clave == nombre else QSizePolicy.Policy.Ignored
+            pagina.setSizePolicy(QSizePolicy.Policy.Ignored, politica)
         self.pila.setCurrentWidget(self.vistas[nombre])
+        self.scroll.verticalScrollBar().setValue(0)
 
     def mostrar_aviso(self, texto):
         self.aviso.setText(texto)

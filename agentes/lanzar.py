@@ -20,10 +20,13 @@ VENTANAS = {"0": crear_0, "A": crear_a, "B": crear_b, "C": crear_c, "D": crear_d
 
 def main(predeterminado=None):
     ident = sys.argv[1] if len(sys.argv) > 1 else predeterminado or ""
+    terreno = predeterminado == "E1" or ident.upper() == "E"
+    if ident.upper() == "E":
+        ident = ""
     app = QApplication([])
 
     cliente = Cliente(ident)
-    login = Inicio(ident, movil=predeterminado == "E1")
+    login = Inicio(ident, movil=terreno)
     acceso = Acceso(ident)
     login.ingresar.connect(acceso.ingresar)
     login.guardar.connect(acceso.guardar)
