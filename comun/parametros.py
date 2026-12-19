@@ -1,0 +1,12 @@
+HOST = "localhost"
+PUERTO = 5060
+
+ROLES = {
+    "A": "CEO",
+    "B": "Encargado de proceso",
+    "C": "Economía",
+    "D": "Accidentes laborales",
+    "E": "Obrero"
+}
+
+SEGUNDOS_ALERTA = 3
