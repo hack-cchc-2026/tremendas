@@ -166,3 +166,37 @@ del protocolo no cambian; las cuentas ficticias solo se crean en una base demo n
 **Límites:** se conserva el modelo secuencial de etapas existente, con días relativos (no calendario laboral ni dependencias CPM). No se desplazan etapas posteriores ya iniciadas ni se aprueban cronogramas con duraciones sin estimar. La previsión depende del plazo reportado por el responsable, no de una fórmula de productividad ni de IA. No se asignan trabajadores, no se reinicia la obra ni se envían directivas de forma automática. Los reportes de dotación siguen siendo manuales y las propuestas viven en la sesión de A; las revisiones aprobadas sí persisten. El servidor migra la base existente sin eliminar datos.
 
 Prueba: `python pruebas/reprogramacion_gantt.py` (motor, socket B→A, permisos, vista previa, aprobación, persistencia, conflicto de versión, recuperación y aislamiento por obra).
+
+
+### Plan diario inteligente (Agente B)
+
+Reinicia el servidor y abre B → **Plan diario IA**. Selecciona una fecha y
+carga la jornada. Agrega identificadores E del personal de la etapa, oficios
+validados y estado. Una persona sin confirmación se mantiene Pendiente y no
+se asigna. Importa metas pendientes de la Gantt como borrador o agrega tareas
+por bloque AM/PM, prioridad 1–3, dotación mínima/objetivo y frente liberado.
+Completa el oficio y valida las restricciones antes de marcar Sí. Guarda para
+generar la propuesta del día: prioridad alta primero, cobertura de mínimos
+seguida de refuerzo a objetivos. No se considera apto al personal de otro
+oficio, no se duplica una persona en el mismo bloque y se bloquean tareas
+sin frente liberado o sin mínimo. El algoritmo es una heurística, no una
+garantía matemática de plazo óptimo ni una autorización de ejecución.
+
+La marcación de entrada/salida de E autenticado se guarda en el servidor.
+Si el trabajador figura en la jornada de hoy (fecha de Santiago), el servidor
+actualiza la disponibilidad y envía la nueva propuesta a B sin recargar.
+Un trabajador ausente sin marcación debe ser confirmado por B: edita el estado
+a Ausente y guarda. Las jornadas se conservan por fecha y etapa; una versión
+antigua no puede sobrescribir una marcación nueva. Las tareas y la dotación
+de otra fecha requieren preparación explícita; no se presume que un plan
+previo se repite. Las propuestas recalculan el día, no registran ejecución
+histórica de cada bloque ni cambian automáticamente la Gantt. Validar
+precedencias, competencias, permisos y descansos con Prevención; informar
+eventuales atrasos a Dirección y costos con los flujos existentes.
+
+La opción de IA solicita recomendaciones a OpenAI Responses API con
+`OPENAI_API_KEY` y `OPENAI_MODEL` del entorno del agente B, igual que
+el módulo de Costos. Envía solo cantidades de personal y tareas numeradas,
+sin nombres ni identificadores. No guarda la clave y la planificación local
+sigue operativa ante falta de conexión, credencial o respuesta del proveedor.
+Pruebas sin Qt ni API externa: `python -m pruebas.plan_diario`.
