@@ -11,7 +11,7 @@ from .ventanas.trabajadores import Trabajadores
 from .ventanas.asistencia import Asistencia
 from .ventanas.reportes import Reportes
 from .ventanas.informes import InformesActividad
-from .ventanas.asistente import Asistente
+from .ventanas.jornada import Jornada
 from .ventanas.riesgos import RiesgosDotacion
 from .ventanas.mensajes import Mensajes
 
@@ -62,7 +62,7 @@ class VentanaB(QWidget):
         for clave, nombre in (("panel","Resumen"),("etapa","Mi etapa"),("planificacion","Metas"),
                               ("trabajadores","Trabajadores"),("asistencia","Asistencia"),("riesgos","Riesgos de dotación"),
                               ("reportes","Reportes"),("informes","Informes"),
-                              ("ia","Asistente IA"),("mensajes","Mensajes")):
+                              ("ia","Plan diario IA"),("mensajes","Mensajes")):
             b = boton(nombre, "nav")
             b.setCheckable(True)
             b.setAutoExclusive(True)
@@ -104,7 +104,7 @@ class VentanaB(QWidget):
         self.mensajes = Mensajes()
         self.vistas = dict(panel=self.panel, etapa=self.etapa, planificacion=self.planificacion,
                           trabajadores=Trabajadores(), asistencia=Asistencia(), reportes=self.reportes,
-                          informes=self.informes, ia=Asistente(), mensajes=self.mensajes,riesgos=RiesgosDotacion())
+                          informes=self.informes, ia=Jornada(), mensajes=self.mensajes,riesgos=RiesgosDotacion())
         for clave, vista in self.vistas.items():
             self.pila.addWidget(vista)
             if clave not in ("panel", "planificacion", "informes"):
