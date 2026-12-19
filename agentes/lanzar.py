@@ -21,6 +21,8 @@ VENTANAS = {"0": crear_0, "A": crear_a, "B": crear_b, "C": crear_c, "D": crear_d
 def main(predeterminado=None):
     ident = sys.argv[1] if len(sys.argv) > 1 else predeterminado or ""
     app = QApplication([])
+    from comun.tema_nexoobra import cargar_fuentes
+    cargar_fuentes()
 
     cliente = Cliente(ident)
     login = Inicio(ident, movil=predeterminado == "E1")
@@ -38,7 +40,8 @@ def main(predeterminado=None):
 
     def abrir(codigo):
         cliente.id = codigo
-        app.ventana = VENTANAS[codigo[0]](codigo, cliente)
+        app.ventana = (crear_a(codigo, cliente, nombre_usuario=acceso.ident)
+                       if codigo == "A" else VENTANAS[codigo[0]](codigo, cliente))
         cliente.finished.connect(app.ventana.close)
         app.ventana.show()
         login.accept()
