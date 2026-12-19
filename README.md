@@ -1,9 +1,9 @@
-# Tremendas
+# Tremendas | Hack 2026 CChC
 
-Hack 2026 CChC | Equipo Tremendas
+Control semanal de acopios, excavación, mermas y logística de bateas en obra activa.
 
-## Nuevo proyecto
+## Primer prototipo
 
-Herramienta de apoyo para la cubicación de demoliciones y logística de escombros.
+Abrir `prototype/index.html` en un navegador. Los datos son ilustrativos. El motor de ingeniería calcula KPIs verificables; los módulos de IA se integrarán por separado.
 
-Proyecto en desarrollo.
+Ver [arquitectura, alcances y pruebas](prototype/README.md).

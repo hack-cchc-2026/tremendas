@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Control de obra � Tremendas</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><span class="mark">?</span><div>TREMENDAS<small>Control volum�trico</small></div></div>
+  <nav><a href="#overview">Resumen semanal</a><a href="#earth">Excavaci�n y acopios</a><a href="#waste">Mermas por partida</a><a href="#bins">Auditor�a de bateas</a><a href="#cost">Costos y romana</a><a href="#report">Informe y trazabilidad</a></nav>
+  <div class="side-note">Prototipo � datos de demostraci�n<br>Sin modelos IA conectados</div>
+</aside>
+<main>
+  <header id="overview"><div><p class="eyebrow">CONTROL SEMANAL DE OBRA ACTIVA</p><h1>Balance de obra y residuos</h1><p>Excavaci�n, materiales y log�stica en un solo ciclo semanal.</p></div><button id="demo" class="secondary">Restaurar ejemplo</button></header>
+  <div class="context"><label>Proyecto<input id="project" value="Obra piloto"></label><label>Semana<input id="week" type="week" value="2026-W51"></label><label>Frente de obra<input id="front" value="Excavaci�n norte"></label></div>
+  <div id="error" role="alert" hidden></div>
+  <section class="metrics" aria-label="Indicadores principales">
+    <article><small>Volumen de retiro esperado</small><strong id="expected">-</strong><span id="expectedNote">m� sueltos</span></article>
+    <article><small>Brecha con gu�as</small><strong id="gap">-</strong><span id="gapNote">Umbral �10%</span></article>
+    <article><small>Llenado de bateas</small><strong id="fill">-</strong><span id="fillNote">Meta =80%</span></article>
+    <article><small>Costo neto de residuos</small><strong id="net">-</strong><span id="costNote">CLP por m� de avance</span></article>
+  </section>
+  <section class="panel" id="earth">
+    <div class="sectionhead"><div><h2>Excavaci�n y acopios</h2><p>Volumen levantado en terreno y conciliaci�n del material despachado.</p></div><span class="tag">Balance en m�</span></div>
+    <div class="fieldgrid">
+      <label>Excavado en banco (m�)<input id="excavado" type="number" step="any" min="0"></label>
+      <label>Factor de esponjamiento<input id="esponjamiento" type="number" step="any" min="0.01"></label>
+      <label>Acopio inicial suelto (m�)<input id="acopioInicial" type="number" step="any" min="0"></label>
+      <label>Acopio final suelto (m�)<input id="acopioFinal" type="number" step="any" min="0"></label>
+      <label>Reutilizado total suelto (m�)<input id="reutilizado" type="number" step="any" min="0"></label>
+      <label>Retirado seg�n gu�as (m� sueltos)<input id="guias" type="number" step="any" min="0"></label>
+      <label>Excavaci�n apta de la semana (m� sueltos)<input id="excavadoApto" type="number" step="any" min="0"></label>
+      <label>Reutilizado apto de la semana (m� sueltos)<input id="reutilizadoApto" type="number" step="any" min="0"></label>
+      <label>Meta reutilizaci�n (%)<input id="metaReutilizacion" type="number" step="any" min="0" max="100"></label>
+    </div>
+    <div class="balance"><div>Excavado suelto <b id="loose">-</b></div><div>Retiro esperado <b id="balanceExpected">-</b></div><div>Reutilizaci�n de aptos <b id="reuse">-</b></div></div>
+    <p class="note">Retiro esperado = excavado en banco � esponjamiento + acopio inicial - acopio final - reutilizado. Cierre supuesto sin otros ingresos o salidas.</p>
+  </section>
+  <section class="panel" id="waste">
+    <div class="sectionhead"><div><h2>Control de mermas</h2><p>Compara los residuos atribuibles a cada partida contra el material ingresado.</p></div><button class="secondary" id="addWaste">+ Partida</button></div>
+    <div class="scroll"><table><thead><tr><th>Material / partida</th><th>Ingresado (m�)</th><th>Residuo (m�)</th><th>Meta (%)</th><th>Merma real</th><th>Estado</th><th></th></tr></thead><tbody id="wasteRows"></tbody></table></div>
+    <p class="note">Alerta cuando la merma real supera el presupuesto en m�s de 2 puntos porcentuales. Vol�menes comparables del mismo material y per�odo.</p>
+  </section>
+  <section class="panel" id="bins">
+    <div class="sectionhead"><div><h2>Auditor�a de bateas</h2><p>Revisi�n previa al retiro de los residuos.</p></div><button class="secondary" id="addBin">+ Batea</button></div>
+    <div class="scroll"><table><thead><tr><th>Identificaci�n</th><th>Capacidad (m�)</th><th>Volumen (m�)</th><th>Contaminaci�n (%)</th><th>Llenado</th><th>Pureza</th><th>Estado</th><th></th></tr></thead><tbody id="binRows"></tbody></table></div>
+    <p class="note">Ingresar valores validados manualmente en esta versi�n. Los futuros modelos visuales deber�n distinguir contaminaci�n superficial y volum�trica.</p>
+  </section>
+  <section class="panel" id="cost">
+    <div class="sectionhead"><div><h2>Costos y validaci�n con romana</h2><p>Conciliaci�n econ�mica y control de calidad de las estimaciones.</p></div><span class="tag">CLP</span></div>
+    <div class="fieldgrid">
+      <label>Fletes semanales ($)<input id="fletes" type="number" min="0"></label>
+      <label>Disposici�n semanal ($)<input id="disposicion" type="number" min="0"></label>
+      <label>Ingreso por valorizaci�n ($)<input id="valorizacion" type="number" min="0"></label>
+      <label>Avance f�sico (m�)<input id="avance" type="number" min="0" step="any"></label>
+      <label>Peso certificado (t)<input id="pesoRomana" type="number" min="0" step="any"></label>
+      <label>Densidad aparente de retiro (t/m�)<input id="densidad" type="number" min="0" step="any"></label>
+    </div>
+    <div class="balance"><div>Peso estimado de los retiros <b id="estimatedWeight">-</b></div><div>Peso certificado <b id="certifiedWeight">-</b></div><div>Error respecto a romana <b id="weightError">-</b></div></div>
+  </section>
+  <section class="panel" id="report">
+    <div class="sectionhead"><div><h2>Informe semanal</h2><p>Alertas derivadas de reglas transparentes, no de un modelo IA.</p></div><button id="export" class="primary">Exportar registro JSON</button></div>
+    <div id="alerts" aria-live="polite"></div><div class="actions"><button id="save" class="secondary">Guardar semana en este navegador</button><button id="clear" class="secondary">Nuevo registro vac�o</button></div>
+    <div id="history"></div>
+  </section>
+  <footer>Prototipo funcional de c�lculo � Validaci�n humana requerida antes de decisiones operacionales.</footer>
+</main>
+<script src="motor.js"></script><script src="app.js"></script>
+</body></html>
+
