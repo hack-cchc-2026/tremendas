@@ -7,16 +7,18 @@ from PyQt6.QtWidgets import QApplication
 
 from comun.cliente import Cliente
 from comun.permisos import valido
-from agentes.agente_a.frontend.ventana import VentanaA
-from agentes.agente_b.frontend.ventana import VentanaB
-from agentes.agente_c.frontend.ventana import VentanaC
-from agentes.agente_d.frontend.ventana import VentanaD
-from agentes.agente_e.frontend.ventana import VentanaE
+from agentes.agente_a.main import crear as crear_a
+from agentes.agente_b.main import crear as crear_b
+from agentes.agente_c.main import crear as crear_c
+from agentes.agente_d.main import crear as crear_d
+from agentes.agente_e.main import crear as crear_e
 
-VENTANAS = {"A": VentanaA, "B": VentanaB, "C": VentanaC, "D": VentanaD, "E": VentanaE}
+VENTANAS = {"A": crear_a, "B": crear_b, "C": crear_c, "D": crear_d, "E": crear_e}
 
 
-def main():
+def main(predeterminado=None):
+    if predeterminado and len(sys.argv) == 1:
+        sys.argv.append(predeterminado)
     if (len(sys.argv) != 2 or not valido(sys.argv[1].upper())):
         print("Uso: python lanzar.py <id>   (A, B1, B2, C, D, E1, E2...)")
         sys.exit(1)
@@ -25,20 +27,7 @@ def main():
     app = QApplication([])
 
     cliente = Cliente(ident)
-    ventana = VENTANAS[ident[0]](ident)
-
-    ventana.senal_enviar.connect(cliente.enviar_senal)
-    cliente.senal_conectados.connect(ventana.recibir_conectados)
-    cliente.senal_mensaje.connect(ventana.recibir_mensaje)
-    cliente.senal_estado.connect(ventana.recibir_estado)
-    cliente.finished.connect(ventana.desconectado)
-
-    if ident[0] in "BCD":
-        ventana.informes.solicitar.connect(cliente.enviar)
-        cliente.senal_informes.connect(ventana.informes.recibir)
-    if ident[0] in "AB":
-        ventana.plan.connect(cliente.enviar)
-        cliente.senal_plan.connect(ventana.planificacion.recibir)
+    ventana = VENTANAS[ident[0]](ident, cliente)
     cliente.start()
     ventana.show()
     resultado = app.exec()

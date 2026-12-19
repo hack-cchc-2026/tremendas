@@ -1,0 +1,62 @@
+"""Conexiones entre la interfaz, el backend y el cliente del agente."""
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from agentes.agente_b.backend.backend import BackendB
+from agentes.agente_b.frontend.ventana import VentanaB
+
+
+def crear(ident, cliente=None):
+    ventana = VentanaB(ident)
+    backend = BackendB(ident)
+    backend.setParent(ventana)
+    ventana.volver.clicked.connect(backend.volver)
+    ventana.enviar.connect(backend.comunicar)
+    backend.navegar.connect(ventana.mostrar_vista)
+    backend.aviso.connect(ventana.avisar)
+    backend.conexion.connect(ventana.mostrar_conexion)
+    backend.registrar.connect(ventana.log.appendPlainText)
+    backend.limpiar.connect(ventana.entrada.clear)
+    ventana.b_plan.clicked.connect(backend.abrir_plan)
+    backend.estado.connect(ventana.planificacion.estado.setText)
+    backend.listo.connect(ventana.b_plan.setEnabled)
+    informes = ventana.informes
+    ventana.abrir_informes.connect(backend.abrir_informes)
+    informes.crear.connect(backend.guardar_informe)
+    informes.actualizar.connect(backend.preparar)
+    informes.cambiar.connect(backend.cambiar)
+    informes.anterior.clicked.connect(backend.anterior)
+    informes.siguiente.clicked.connect(backend.siguiente)
+    informes.lista.currentRowChanged.connect(backend.ver)
+    backend.nota.connect(informes.estado.setText)
+    backend.habilitar.connect(informes.guardar.setEnabled)
+    backend.pestana.connect(informes.mostrar_pestana)
+    backend.historial.connect(informes.mostrar_historial)
+    backend.detalle.connect(informes.detalle.setPlainText)
+    backend.borrador.connect(informes.mostrar_borrador)
+    ventana.edicion.connect(backend.editar)
+    ventana.planificacion.editar.connect(backend.evaluar)
+    ventana.planificacion.guardar_metas.connect(backend.guardar)
+    backend.cargar.connect(ventana.planificacion.mostrar_metas)
+    backend.estado_meta.connect(ventana.planificacion.mostrar_estado)
+    backend.nombre_plan.connect(ventana.b_plan.setText)
+    backend.campos.connect(ventana.mostrar_campos)
+    backend.previa.connect(ventana.anterior.setText)
+    if cliente is not None:
+        backend.solicitar.connect(cliente.enviar)
+        backend.enviar.connect(cliente.enviar_senal)
+        cliente.senal_mensaje.connect(backend.mensaje)
+        cliente.senal_conectados.connect(backend.conectados)
+        cliente.senal_estado.connect(backend.registrar)
+        cliente.finished.connect(backend.desconectado)
+        cliente.senal_plan.connect(backend.recibir_plan)
+        cliente.senal_informes.connect(backend.recibir_informes)
+    backend.iniciar()
+    return ventana
+
+
+if __name__ == "__main__":
+    from agentes.lanzar import main
+    main("B1")

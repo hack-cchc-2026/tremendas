@@ -1,3 +1,5 @@
+from .ventanas.informes import InformesSeguridad
+from PyQt6.QtCore import pyqtSignal, QSignalBlocker
 from comun.ventana import Ventana
 
 
@@ -6,28 +8,38 @@ class VentanaD(Ventana):
     seccion = "Evaluación del incidente"
     accion = "Comunicar evaluación"
 
+    def __init__(self, ident):
+        super().__init__(ident)
+        self.informes = InformesSeguridad(self)
+        self.pila.addWidget(self.informes)
+        self.b_informes.clicked.connect(self.pedir_informes)
+
     def crear_panel(self):
         self.reportes = self.opciones("Reporte", ["Registro manual"])
         self.fase = self.etapa()
         self.gravedad = self.opciones("Gravedad", ["Por evaluar", "Leve", "Moderada", "Grave"])
         self.costo = self.numero("Costo estimado", unidad=" CLP")
-        self.reportes.currentIndexChanged.connect(self.seleccionar)
+        self.fase.valueChanged.connect(self.emitir_evaluacion)
+        self.gravedad.currentTextChanged.connect(self.emitir_evaluacion)
+        self.costo.valueChanged.connect(self.emitir_evaluacion)
 
-    def recibir_mensaje(self, msg):
-        super().recibir_mensaje(msg)
-        if msg["origen"].startswith("E"):
-            self.reportes.addItem(msg["origen"] + " · " + msg["hora"], msg["cuerpo"])
-            if self.reportes.count() == 2:
-                self.reportes.setCurrentIndex(1)
+    edicion = pyqtSignal(int, str, int)
 
-    def seleccionar(self):
-        cuerpo = self.reportes.currentData() or ""
-        fase = cuerpo.split(" · ")[0]
-        if fase.startswith("B") and fase[1:].isdigit() and len(fase) <= 5:
-            self.fase.setValue(int(fase[1:]))
-        self.costo.setValue(0)
-        self.gravedad.setCurrentIndex(0)
+    def emitir_evaluacion(self):
+        self.edicion.emit(self.fase.value(), self.gravedad.currentText(), self.costo.value())
 
-    def resumen(self):
-        return (f"{self.fase.text()} · {self.reportes.currentText()} · "
-                f"{self.gravedad.currentText()} · Estimación ${self.costo.text()}")
+    def agregar_reporte(self, nombre, seleccionar):
+        self.reportes.addItem(nombre)
+        if seleccionar:
+            self.reportes.setCurrentIndex(self.reportes.count() - 1)
+
+    def mostrar_seleccion(self, etapa):
+        with QSignalBlocker(self.fase), QSignalBlocker(self.gravedad), QSignalBlocker(self.costo):
+            self.fase.setValue(etapa)
+            self.gravedad.setCurrentIndex(0)
+            self.costo.setValue(0)
+
+    abrir_informes = pyqtSignal(str, str)
+
+    def pedir_informes(self):
+        self.abrir_informes.emit(self.informes.texto.toPlainText(), self.entrada.text())
