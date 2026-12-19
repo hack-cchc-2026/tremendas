@@ -7,7 +7,7 @@ import time
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from servidor import plan, usuarios, obras, jornadas
+from servidor import plan, usuarios, obras, jornadas, prevencion
 from servidor.almacen import informes
 import comun.protocolo as proto
 from comun.parametros import HOST, PUERTO
@@ -210,6 +210,12 @@ class Manejador(threading.Thread):
                     self.bus.supervisar(ident, conex, msg)
                 elif msg.get("tipo") == "JORNADA":
                     self.bus.gestionar_jornada(ident, conex, msg)
+                elif msg.get("tipo") == "PREVENCION":
+                    obra = msg.get("obra")
+                    try:
+                        conex.enviar(prevencion.consultar(ident, obra))
+                    except (ValueError, sqlite3.Error):
+                        conex.enviar(dict(tipo="PREVENCION", obra=obra, error="Consulta de prevención no disponible."))
                 elif msg.get("tipo") == "PLAN":
                     self.bus.gestionar_plan(ident, conex, msg)
                 elif msg.get("tipo") in ("GUARDAR_INFORME", "LISTAR_INFORMES"):

@@ -1,4 +1,5 @@
 """Escenarios ficticios de la demo; no ejecutar sobre una base real."""
+import json
 from servidor import plan
 
 ETAPAS = ("Obras preliminares", "Fundaciones", "Estructura", "Instalaciones", "Terminaciones")
@@ -34,3 +35,16 @@ def sembrar(db):
         actividades = plan.carta(db, i).actividades
         assert len(actividades) == len(ETAPAS)
         assert sum(a.avance for a in actividades) / len(actividades) == sum(avances) / len(avances)
+
+    # Evaluaciones exclusivamente ficticias para las cuatro obras nuevas.
+    ejemplos = [(1,"Por evaluar",0),(2,"Leve",150000),
+                (6,"Leve",180000),(7,"Moderada",520000),(7,"Por evaluar",0),
+                (8,"Grave",1200000),(10,"Leve",90000),
+                (11,"Leve",100000),(14,"Moderada",450000),(15,"Por evaluar",0),
+                (16,"Leve",80000),(19,"Moderada",300000)]
+    for etapa, gravedad, costo in ejemplos:
+        datos=dict(tipo="EvaluacionSeguridad", autor="D", etapa=f"B{etapa}",
+                   gravedad=gravedad,costo_estimado=costo,reporte_origen="Registro manual",
+                   descripcion="Evaluación ficticia para la demostración",demostracion=True)
+        db.execute("INSERT INTO reportes(autor,destino,tipo,datos) VALUES(?,?,?,?)",
+                   ("D","A","EvaluacionSeguridad",json.dumps(datos)))

@@ -258,7 +258,7 @@ Abrir `Abrir_NexoObra.bat` (o `python demo.py`). La nueva base local `datos_demo
 | Centro Logístico Cordillera | 75% | Instalaciones en curso, 3 días de atraso |
 | Centro Comunitario La Plaza | 100% | Obra finalizada, 2 días de atraso histórico |
 
-El avance es el promedio simple de las cinco etapas, no una ponderación financiera. El cronograma es relativo y los datos son ficticios. Los costos, incidentes y dotación no se precargan como indicadores reales. Las cuentas demo B1 a B20 corresponden a etapas distintas; cada obra dispone de cinco etapas. Este cambio no modifica las bases reales ni las reglas de autorización. 
+El avance es el promedio simple de las cinco etapas, no una ponderación financiera. El cronograma es relativo y los datos son ficticios. Los costos, incidentes y dotación no se precargan como indicadores reales. Las evaluaciones de seguridad ficticias se marcan como Demo. Las cuentas demo B1 a B20 corresponden a etapas distintas; cada obra dispone de cinco etapas. Este cambio no modifica las bases reales ni las reglas de autorización. 
 
 Prueba de datos: `python pruebas/demo_escenarios.py`.
 
@@ -281,3 +281,18 @@ Verificación local: `python -m pruebas.integracion_agentes`,
 `python demo.py --prueba`. Las pruebas de IA son simuladas; se requiere
 configuración de la API real para validar el proveedor. La gestión ambiental
 continúa pendiente de integración y revisión.
+
+### Prevención en Dirección
+
+En la pestaña **Prevención**, Dirección consulta las últimas 200 evaluaciones
+de seguridad remitidas por D a A, correspondientes a la obra seleccionada.
+Puede filtrar por etapa y gravedad, ver los totales de la selección y el mayor
+costo estimado individual (no una suma de pérdidas), y preparar una directiva
+para solicitar medidas, responsables y plazos a D si está conectado.
+La consulta no modifica reportes y omite datos personales de la tabla.
+El último informe de la sesión se muestra por separado. El número de
+evaluaciones no representa accidentes únicos ni casos cerrados; la ausencia
+de evaluaciones no demuestra seguridad. Las bases demo nuevas incluyen
+ejemplos ficticios etiquetados; las bases existentes no se alteran.
+
+Pruebas: `python -m pruebas.prevencion`, `python -m pruebas.integracion_agentes`.

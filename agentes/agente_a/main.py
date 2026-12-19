@@ -15,6 +15,10 @@ def crear(ident, cliente=None, nombre_usuario=""):
     vistas = ventana.vistas
     directiva = vistas["directiva"]
     riesgo = vistas["riesgos"]
+    prevencion = vistas["prevencion"]
+    prevencion.actualizar.connect(backend.consultar_prevencion)
+    prevencion.preparar.connect(backend.preparar_prevencion)
+    backend.prevencion_actualizada.connect(prevencion.mostrar_datos)
 
     # FRONTEND → BACKEND: intenciones. Ninguna ventana accede al cliente.
     ventana.seleccion.connect(backend.seleccionar)
@@ -63,6 +67,7 @@ def crear(ident, cliente=None, nombre_usuario=""):
         cliente.senal_estado.connect(backend.registrar)
         cliente.finished.connect(backend.desconectado)
         cliente.senal_plan.connect(backend.recibir_plan)
+        cliente.senal_prevencion.connect(backend.recibir_prevencion)
 
     backend.identificar(nombre_usuario)
     backend.iniciar()
