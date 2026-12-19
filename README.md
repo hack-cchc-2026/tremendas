@@ -133,3 +133,36 @@ del protocolo no cambian; las cuentas ficticias solo se crean en una base demo n
   Las cuentas demo son ficticias y no se deben utilizar en producción.
 - Pruebas: `python demo.py --prueba`, `python pruebas/test_agente_a.py`,
   `python pruebas/acceso.py`, `python pruebas/integracion_agentes.py`.
+
+### Riesgos operacionales por falta de dotación
+
+- En Planificación (B), abre **Riesgos de dotación**, confirma la jornada,
+  registra la dotación requerida, el mínimo operativo validado por el responsable,
+  los trabajadores disponibles y si existe una detención efectiva.
+- El motor determinista de `comun/riesgos_dotacion.py` calcula la brecha de
+  personal, clasifica el riesgo y propone responsables y acciones. No usa IA
+  generativa, no calcula días de atraso inventados ni autoriza el reinicio.
+- El responsable puede reportar explícitamente a Dirección (A) usando el
+  protocolo actual; la obra se asigna en el servidor por etapa. Dirección
+  muestra alertas y un plan de recuperación. Una directiva se prepara como
+  borrador y solo se envía si el usuario lo confirma en el formulario existente.
+- La lista de etapas posteriores procede de la Gantt; sus dependencias se deben
+  verificar, no se asumen automáticamente. La seguridad y la disponibilidad de
+  las cuadrillas, costos, especialidades y restricciones deben validarse.
+- La asistencia E aún no se transmite a esta evaluación: no hay detección
+  automática por presencia ni datos inventados. La vista de Dirección usa los
+  últimos reportes recibidos por obra y etapa durante la sesión. El servidor
+  conserva los mensajes/objetos según el protocolo existente, pero la vista
+  todavía no recarga el histórico al reiniciar. No se cambian permisos ni servidor.
+- Prueba: `python pruebas/riesgos_dotacion.py`.
+
+### Reprogramación de la Gantt por dotación (A y B)
+
+1. En B > Riesgos de dotación, el responsable puede informar el **atraso total previsto** de su etapa en días, incluyendo los días de atraso real ya registrados. «Sin estimación confirmada» deja el riesgo visible, sin proponer fechas inventadas.
+2. En A > Riesgos operacionales > Simular reprogramación (o Carta Gantt > Reprogramación de la Gantt), el motor compara los rangos vigentes y propuestos, calcula el desplazamiento de cada etapa posterior y el cambio en la fecha relativa de término.
+3. Dirección revisa el impacto y aprueba explícitamente. El servidor recalcula dentro de una transacción, verifica la huella del cronograma vigente y almacena el pronóstico aprobado y el historial de revisiones en SQLite (`reprogramaciones`). B recibe el pronóstico actualizado para su etapa y el resumen del supervisor 0 refleja el mismo calendario.
+4. Un nuevo reporte confirmado puede reducir el pronóstico si se recupera la dotación. Nunca reduce el atraso real registrado. Se usa `max(atraso real, atraso programado)`, sin acumular dos veces el mismo retraso. Guardar metas y avance desde B no sobrescribe el pronóstico.
+
+**Límites:** se conserva el modelo secuencial de etapas existente, con días relativos (no calendario laboral ni dependencias CPM). No se desplazan etapas posteriores ya iniciadas ni se aprueban cronogramas con duraciones sin estimar. La previsión depende del plazo reportado por el responsable, no de una fórmula de productividad ni de IA. No se asignan trabajadores, no se reinicia la obra ni se envían directivas de forma automática. Los reportes de dotación siguen siendo manuales y las propuestas viven en la sesión de A; las revisiones aprobadas sí persisten. El servidor migra la base existente sin eliminar datos.
+
+Prueba: `python pruebas/reprogramacion_gantt.py` (motor, socket B→A, permisos, vista previa, aprobación, persistencia, conflicto de versión, recuperación y aislamiento por obra).

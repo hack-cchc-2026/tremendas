@@ -12,6 +12,8 @@ from .ventanas.resumen import ResumenObra
 from .ventanas.planificacion import CartaGanttObra
 from .ventanas.area import VistaArea, VistaPendiente, VistaPlanificacion
 from .ventanas.directiva import VistaDirectiva
+from .ventanas.riesgos import VistaRiesgos
+from .ventanas.reprogramacion import VistaReprogramacion
 
 
 class VentanaA(QWidget):
@@ -50,7 +52,7 @@ class VentanaA(QWidget):
         self.botones = {}
         opciones = (("panel","Resumen","inicio"),("planificacion","Carta Gantt y etapas","gantt"),
                     ("ambiental","Gestión ambiental · RCD","ambiental"),("area_plan","Planificación","plan"),
-                    ("costos","Costos","costos"),("prevencion","Prevención","prevencion"),
+                    ("costos","Costos","costos"),("prevencion","Prevención","prevencion"),("riesgos","Riesgos operacionales","prevencion"),
                     ("trabajadores","Trabajadores","personas"),("directiva","Enviar directiva","enviar"))
         self.iconos = {}
         for indice,(nombre,texto,tipo) in enumerate(opciones):
@@ -122,6 +124,8 @@ class VentanaA(QWidget):
             "costos": VistaArea("Costos"),
             "prevencion": VistaArea("Prevención"),
             "trabajadores": VistaPendiente("Trabajadores","Sin datos de trabajadores disponibles para Dirección."),
+            "riesgos": VistaRiesgos(),
+            "reprogramacion": VistaReprogramacion(),
             "directiva": VistaDirectiva()
         }
         for vista in self.vistas.values():
@@ -143,7 +147,7 @@ class VentanaA(QWidget):
         self.pila.setCurrentWidget(self.vistas[nombre])
         self.texto_alerta.hide()
         for pagina, boton in self.botones.items():
-            boton.setProperty("activo",pagina==nombre)
+            boton.setProperty("activo",pagina==nombre or (nombre=="reprogramacion" and pagina=="planificacion"))
             tipo,color=self.iconos[pagina]
             boton.setIcon(icono(tipo,"#071B29" if pagina==nombre else color))
             boton.style().unpolish(boton)

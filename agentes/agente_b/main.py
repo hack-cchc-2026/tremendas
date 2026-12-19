@@ -14,6 +14,12 @@ def crear(ident, cliente=None):
     backend.setParent(ventana)
     ventana.botones["panel"].clicked.connect(backend.volver)
     ventana.reportes.enviar.connect(backend.comunicar)
+    riesgo = ventana.vistas["riesgos"]
+    riesgo.evaluar.connect(backend.evaluar_riesgo)
+    riesgo.reportar.connect(backend.reportar_riesgo)
+    backend.riesgo.connect(riesgo.mostrar)
+    backend.pronostico.connect(lambda dias: ventana.panel.pronostico.setText(f"Atraso total previsto en Gantt: {dias} días"))
+    backend.error_riesgo.connect(riesgo.error)
     backend.navegar.connect(ventana.mostrar_vista)
     backend.aviso.connect(ventana.avisar)
     backend.conexion.connect(ventana.mostrar_conexion)

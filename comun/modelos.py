@@ -99,12 +99,17 @@ class Actividad:
     metas: list[Meta] = field(default_factory=list)
     reportes: list[Reportes] = field(default_factory=list)
     obreros: list[Obrero] = field(default_factory=list)
+    atraso_programado_dias: int = 0
 
     def __post_init__(self):
         estado_avance(self.avance_manual)
-        if self.atraso_dias < 0 or (self.duracion_estimada_dias is not None
+        if self.atraso_dias < 0 or self.atraso_programado_dias < 0 or (self.duracion_estimada_dias is not None
                                     and self.duracion_estimada_dias < 0):
             raise ValueError("Los plazos no pueden ser negativos")
+
+    @property
+    def atraso_proyectado(self):
+        return max(self.atraso_dias, self.atraso_programado_dias)
 
     @property
     def avance(self):
@@ -150,7 +155,7 @@ class CartaGantt:
         for actividad in self.actividades:
             dias = actividad.duracion_estimada_dias or 1
             yield actividad, inicio, dias
-            inicio += dias + actividad.atraso_dias
+            inicio += dias + actividad.atraso_proyectado
 
     @classmethod
     def desde_datos(cls, filas):
@@ -160,5 +165,7 @@ class CartaGantt:
                 nombre=fila["nombre"], responsable=fila["responsable"],
                 duracion_estimada_dias=fila["duracion_estimada_dias"],
                 atraso_dias=fila["atraso_dias"], avance_manual=fila["avance_manual"],
+                atraso_programado_dias=fila.get("atraso_programado_dias", 0),
                 metas=[Meta(m["nombre"], m["avance"]) for m in fila["metas"]]))
         return cls(actividades)
+

@@ -1,6 +1,6 @@
-from PyQt6.QtCore import Qt, QRectF
+from PyQt6.QtCore import Qt, QRectF, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPen, QFontMetrics
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget, QPushButton
 from ..estilo import etiqueta, tarjeta
 from comun.tema_nexoobra import icono, AZUL, TURQUESA
 
@@ -74,6 +74,7 @@ class Cronograma(QWidget):
 
 
 class ResumenObra(QWidget):
+    abrir_riesgos = pyqtSignal()
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
@@ -98,6 +99,13 @@ class ResumenObra(QWidget):
         gl.addWidget(self.cronograma)
         gl.addWidget(etiqueta("Turquesa: completado · Verde azulado: pendiente · Naranja: atraso. Sin duración estimada se reserva 1 día.", "pista"))
         izquierda.addWidget(gantt)
+        riesgo, rl=tarjeta()
+        rl.addWidget(etiqueta("Riesgos de dotación","tituloTarjeta"))
+        self.estado_riesgo=etiqueta("Sin reportes de dotación confirmados","pista")
+        rl.addWidget(self.estado_riesgo)
+        boton=QPushButton("Revisar riesgos");boton.clicked.connect(self.abrir_riesgos.emit)
+        boton.setStyleSheet("QPushButton {background:#33E2CA;color:#071B29;border-radius:7px;padding:10px 14px} QPushButton:hover {background:#55A9FF} QPushButton:disabled {background:#39424B;color:#A1ABB5}")
+        rl.addWidget(boton);izquierda.addWidget(riesgo)
         izquierda.addStretch()
         self.informes = {}
         tarjetas = QVBoxLayout()
@@ -119,6 +127,12 @@ class ResumenObra(QWidget):
         tarjetas.addStretch()
         columnas.addLayout(tarjetas,3)
         layout.addStretch()
+
+    def mostrar_riesgos(self,filas):
+        activos=sum(r["nivel"] in ("CRÍTICO","ALTO","REVISAR") for r in filas)
+        criticos=sum(r["nivel"]=="CRÍTICO" for r in filas)
+        self.estado_riesgo.setText(f"{activos} alertas · {criticos} críticas · {len(filas)} etapas reportadas" if filas else "Sin reportes de dotación confirmados")
+        self.estado_riesgo.setStyleSheet("color:#FF8782" if criticos else "color:#FFB46A" if activos else "")
 
     def mostrar_gantt(self, titulo, filas, total):
         self.estado.setText(f"{len(filas)} etapas · {total} días" if filas else "Sin etapas activas")
