@@ -1,0 +1,7 @@
+.agent-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.agent-metrics div{background:#f3f7f7;padding:14px;border-radius:9px;display:grid;gap:6px}
+.agent-metrics small,.agent-fact small,.agent-action small{color:#53696d}
+.agent-metrics b{font-size:18px;overflow-wrap:anywhere}
+.agent-fact,.agent-action{border:1px solid #dce5e4;border-radius:10px;padding:13px 16px;margin:10px 0}
+.agent-fact small{display:block;margin-top:8px}.agent-action h3{margin:12px 0;line-height:1.4}
+@media(max-width:650px){.agent-metrics{grid-template-columns:1fr}.agent-panel .r-actions button{width:100%}}

@@ -66,3 +66,14 @@ construccion/
         └── frontend/
             ├── main.py
             └── ventana.py      # Formulario simple de reporte
+
+## NexoObra — demostración web
+
+Esta rama incorpora el prototipo web en [nexoobra-frontend/](nexoobra-frontend/README.md) junto con el servidor TCP y las ventanas Python del equipo.
+
+- **Web:** `cd nexoobra-frontend` y `node backend/server.cjs` (Node.js 20.6+, recomendado 22+). Abrir http://127.0.0.1:8000.
+- **Escritorio:** desde la raíz, instalar PyQt6 en un entorno virtual (`python -m pip install PyQt6`), iniciar `python servidor/main.py` y, en terminales separadas, `python agentes/lanzar.py A`, `python agentes/lanzar.py D`, `python agentes/lanzar.py E1` (también B1, B2 y C).
+- **Pruebas web:** desde la raíz, `node --test nexoobra-frontend/tests/*.test.cjs`.
+- **Pruebas del bus:** desde la raíz, `python nexoobra-frontend/tests/test_bus.py`.
+
+Los dos sistemas pueden ejecutarse en paralelo, pero todavía no sincronizan sus datos entre sí. Ver [contrato de integración](nexoobra-frontend/INTEGRATION.md). Usar exclusivamente datos ficticios y guardar la clave OpenAI en `nexoobra-frontend/backend/.env` local (nunca en Git). La autenticación y los permisos de producción aún no están implementados.
