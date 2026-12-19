@@ -1,6 +1,7 @@
 from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QComboBox, QLineEdit, QPushButton, QSpinBox
 from comun.parametros import ROLES
+from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes, marca
 
 
 class VentanaF(QWidget):
@@ -9,21 +10,14 @@ class VentanaF(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Tremendas | F · Administración")
+        cargar_fuentes()
+        self.setWindowTitle("NexoObra | F · Administración")
         self.resize(460,550)
-        self.setStyleSheet("""
-            QWidget {background:#f4f8f6;color:#153936;font:15px 'Segoe UI'}
-            #titulo {font:700 26px 'Segoe UI'}
-            #marca {color:#006e60;font:bold 14px 'Segoe UI';letter-spacing:2px}
-            QLineEdit,QComboBox,QSpinBox {padding:11px;background:white;border:1px solid #aecac4;border-radius:9px}
-            QPushButton {background:#006e60;color:white;border-radius:11px;padding:14px;font-weight:bold}
-            QPushButton:disabled {background:#749c96}
-        """)
+        self.setStyleSheet(ESTILO_BASE)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(28,28,28,28)
         layout.setSpacing(12)
-        marca = QLabel("TREMENDAS    /    F")
-        marca.setObjectName("marca")
+        logotipo = marca()
         titulo = QLabel("Crear usuario")
         titulo.setObjectName("titulo")
         self.rol = QComboBox()
@@ -42,7 +36,7 @@ class VentanaF(QWidget):
         self.estado.setWordWrap(True)
         nota = QLabel("La contraseña inicial es 1234. Se cambia al primer ingreso.")
         nota.setWordWrap(True)
-        for w in (marca,titulo,QLabel("Tipo de agente"),self.rol,QLabel("Correo electrónico"),
+        for w in (logotipo,titulo,QLabel("Tipo de agente"),self.rol,QLabel("Correo electrónico"),
                   self.correo,QLabel("Nombre de usuario"),self.ident,self.etapa,nota,self.boton,self.estado):
             layout.addWidget(w)
         layout.addStretch()
@@ -54,7 +48,7 @@ class VentanaF(QWidget):
         self.estado.clear()
 
     def mostrar(self, texto, ok):
-        self.estado.setStyleSheet("color:#006e60" if ok else "color:#ab3922")
+        self.estado.setStyleSheet("color:#33E2CA" if ok else "color:#FF8782")
         self.estado.setText(texto)
         if ok:
             self.correo.clear()

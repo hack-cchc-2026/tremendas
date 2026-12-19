@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         print('OK Gantt y metas')
         c.presupuesto.setValue(100)
         c.gasto.setValue(115)
-        assert 'Exceso' in c.saldo.text() and '#b23920' in c.saldo.styleSheet()
+        assert 'Exceso' in c.saldo.text() and '#FF8782' in c.saldo.styleSheet()
         c.fase.setValue(2)
         assert c.gasto.value()==0
         c.fase.setValue(1)

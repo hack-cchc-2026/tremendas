@@ -2,6 +2,7 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QVBoxLayout, QHBoxLayout,
                              QPlainTextEdit, QPushButton, QScrollArea)
 from agentes.agente_a.frontend.ventanas.resumen import Cronograma
+from comun.tema_nexoobra import ESTILO_BASE, cargar_fuentes, marca, leyenda_gantt
 
 
 class Ventana0(QWidget):
@@ -10,20 +11,14 @@ class Ventana0(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Tremendas | 0 · Dirección general")
+        cargar_fuentes()
+        self.setWindowTitle("NexoObra | 0 · Dirección general")
         self.resize(985, 710)
-        self.setStyleSheet("""
-            QWidget { background:#f2f6f7; color:#14374a; font:15px 'Segoe UI' }
-            QLabel#titulo { font:bold 26px 'Segoe UI' }
-            QLabel#dato { color:#006b61; font:bold 16px 'Segoe UI' }
-            QComboBox,QPlainTextEdit,QScrollArea { background:white; padding:9px;
-                border:1px solid #cadcde; border-radius:8px }
-            QPushButton { background:#007469;color:white;font-weight:bold;padding:12px;border-radius:8px }
-            QPushButton:disabled { background:#81989b }
-        """)
+        self.setStyleSheet(ESTILO_BASE)
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(28,24,28,18)
         raiz.setSpacing(12)
+        raiz.addWidget(marca())
         cabecera = QHBoxLayout()
         titulo = QLabel("Supervisión de obras")
         titulo.setObjectName("titulo")
@@ -38,7 +33,8 @@ class Ventana0(QWidget):
         self.resumen = QLabel("Cargando obras…")
         self.resumen.setObjectName("dato")
         raiz.addWidget(self.resumen)
-        raiz.addWidget(QLabel("Carta Gantt    ·    Verde oscuro = completado    ·    Verde claro = pendiente    ·    Naranja = atraso"))
+        raiz.addWidget(QLabel("Carta Gantt"))
+        raiz.addWidget(leyenda_gantt())
         scroll = QScrollArea()
         self.gantt = Cronograma()
         scroll.setWidgetResizable(True)

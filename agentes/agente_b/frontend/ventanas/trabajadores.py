@@ -46,6 +46,6 @@ def tabla_equipo(titulos, indices):
         for j, k in enumerate(indices):
             item = QTableWidgetItem(persona[k])
             if k == 2:
-                item.setForeground(QColor(("#00776e","#b55718","#ac3737")[i]))
+                item.setForeground(QColor(("#33E2CA","#FFA54F","#FF8782")[i]))
             tabla.setItem(i,j,item)
     return tabla

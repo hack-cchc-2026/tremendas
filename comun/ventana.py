@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (QWidget, QLabel, QComboBox, QLineEdit, QPushButton,
                              QSpinBox, QStackedWidget, QScrollArea)
 
 from comun.parametros import SEGUNDOS_ALERTA
+from comun.tema_nexoobra import cargar_fuentes, marca, ESTILO_BASE
 
 
 class Ventana(QWidget):
@@ -13,26 +14,11 @@ class Ventana(QWidget):
 
     def __init__(self, ident):
         super().__init__()
+        cargar_fuentes()
         self.id = ident
-        self.setWindowTitle(f"Tremendas  |  {ident} · {self.titulo}")
+        self.setWindowTitle(f"NexoObra  |  {ident} · {self.titulo}")
         self.resize(560, 680)
-        self.setStyleSheet("""
-            QWidget {background:#f1f5f8; color:#183349; font:10pt 'Segoe UI'}
-            QLabel {background:transparent}
-            #marca {color:#08776f; font:bold 10pt 'Segoe UI'}
-            #titulo {font:bold 20pt 'Segoe UI'}
-            QGroupBox {background:white; border:1px solid #d4e0e8;
-                border-radius:10px; margin-top:10px; padding:16px 8px 8px}
-            QGroupBox::title {subcontrol-origin:margin; left:14px;
-                padding:0 5px; color:#12655e; font-weight:bold}
-            QLineEdit,QSpinBox,QComboBox,QPlainTextEdit {background:white;
-                padding:6px; border:1px solid #bacbd7; border-radius:5px}
-            QPushButton {background:#08776f; color:white; padding:10px;
-                border-radius:6px; font-weight:bold}
-            QPushButton:hover {background:#095f59}
-            QPushButton:disabled {background:#536c7c}
-            #alerta {background:#ffedce; color:#783e07; padding:6px}
-        """)
+        self.setStyleSheet(ESTILO_BASE)
         contenedor = QVBoxLayout(self)
         contenedor.setContentsMargins(0, 0, 0, 0)
         self.volver = QPushButton("‹  Volver al panel")
@@ -51,7 +37,7 @@ class Ventana(QWidget):
         layout = QVBoxLayout(self.panel)
         layout.setContentsMargins(22, 18, 22, 18)
         layout.setSpacing(9)
-        self.etiqueta(layout, "TREMENDAS    /    OBRA    /    " + ident, "marca")
+        layout.addWidget(marca())
         self.etiqueta(layout, self.titulo, "titulo")
         self.texto_estado = self.etiqueta(layout, "Conectando…")
         panel = QGroupBox(self.seccion)

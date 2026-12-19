@@ -1,5 +1,5 @@
 from PyQt6.QtCore import Qt
-from comun.tema_nexoobra import cargar_fuentes
+from comun.tema_nexoobra import cargar_fuentes, ESTILO_BASE
 from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout
 
 
@@ -22,7 +22,7 @@ def tarjeta(margen=20):
     return panel, layout
 
 
-ESTILO = """
+ESTILO = ESTILO_BASE + """
 QWidget {font: 10pt 'Poppins'; color:#F5F7FA; background:#101216}
 QLabel {background:transparent}
 QFrame#cabecera {background:#171D24; border-bottom:1px solid #46505A}

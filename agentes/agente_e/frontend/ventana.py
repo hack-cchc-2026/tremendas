@@ -1,5 +1,6 @@
 from PyQt6.QtCore import Qt
 from comun.inicio import formato_celular
+from comun.tema_nexoobra import cargar_fuentes, marca
 from PyQt6.QtWidgets import QScrollArea, QSizePolicy, QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout
 from .estilo import ESTILO, etiqueta, boton
 from .ventanas.menu import MenuObrero
@@ -14,6 +15,7 @@ from .ventanas.voz import Voz
 class VentanaE(QWidget):
     def __init__(self, ident):
         super().__init__()
+        cargar_fuentes()
         self.id = ident
         self.setWindowTitle("NexoObra | " + ident + " · Terreno")
         formato_celular(self)
@@ -22,9 +24,7 @@ class VentanaE(QWidget):
         layout.setContentsMargins(14, 16, 14, 16)
         layout.setSpacing(12)
         encabezado = QHBoxLayout()
-        marca = etiqueta("NexoObra", "marca")
-        marca.setWordWrap(False)
-        encabezado.addWidget(marca)
+        encabezado.addWidget(marca(compacta=True))
         encabezado.addStretch()
         encabezado.addWidget(etiqueta("Terreno  /  " + ident, "perfil"))
         layout.addLayout(encabezado)

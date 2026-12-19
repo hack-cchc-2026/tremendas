@@ -11,15 +11,15 @@ class Categorias(Vista):
         super().__init__("¿Qué pasó?")
         grilla = QGridLayout()
         grilla.setSpacing(10)
-        opciones = [("Accidente", "#ae3037", "#fff1ef"), ("Incidente", "#9f530c", "#fff4e7"),
-                    ("Riesgo", "#846009", "#fff8de"), ("Materiales", "#255d95", "#ebf4ff"),
-                    ("Avance", "#006651", "#e3f6ec"), ("Otro", "#59518b", "#f1effc")]
+        opciones = [("Accidente", "#FF8782", "#1B222A"), ("Incidente", "#FFA54F", "#1B222A"),
+                    ("Riesgo", "#FFA54F", "#1B222A"), ("Materiales", "#55A9FF", "#1B222A"),
+                    ("Avance", "#33E2CA", "#1B222A"), ("Otro", "#C5CED8", "#1B222A")]
         for i, (nombre, color, fondo) in enumerate(opciones):
             b = boton(nombre, lambda _, n=nombre: self.elegir.emit(n))
             b.setMinimumHeight(78)
             b.setIcon(icono(nombre, color))
             b.setIconSize(QSize(28, 28))
-            b.setStyleSheet(f"QPushButton {{color:{color};background:{fondo};border:1px solid {fondo};}}"
+            b.setStyleSheet(f"QPushButton {{color:{color};background:{fondo};border:1px solid #46505A;}}"
                             f"QPushButton:hover,QPushButton:focus {{border:2px solid {color};}}")
             grilla.addWidget(b, i // 2, i % 2)
         self.columna.addLayout(grilla)

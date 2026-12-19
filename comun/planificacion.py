@@ -1,5 +1,6 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QPainter, QColor
+from comun.tema_nexoobra import TURQUESA, BARRA_PENDIENTE, NARANJA, leyenda_gantt
 from PyQt6.QtWidgets import (QVBoxLayout, QHBoxLayout, QPushButton, QTableWidget,
                              QTableWidgetItem, QLabel, QSpinBox, QLineEdit, QHeaderView,
                              QWidget, QMessageBox)
@@ -10,15 +11,16 @@ class Barra(QWidget):
     def __init__(self, inicio, dias, avance, atraso, total):
         super().__init__()
         self.inicio, self.dias, self.avance, self.atraso, self.total = inicio, dias, avance, atraso, total
+        self.setToolTip(f"Duración base: {dias} días · Avance: {avance:.1f}% · Naranja: {atraso} días adicionales de atraso real o previsto")
 
     def paintEvent(self, evento):
         p = QPainter(self)
         escala = self.width() / self.total
         x = round((self.inicio - 1) * escala)
         ancho = max(1, round(self.dias * escala))
-        p.fillRect(x, 7, ancho, 16, QColor("#b9dcd9"))
-        p.fillRect(x, 7, round(ancho * self.avance / 100), 16, QColor("#08776f"))
-        p.fillRect(x + ancho, 7, round(escala * self.atraso), 16, QColor("#dc823a"))
+        p.fillRect(x, 7, ancho, 16, QColor(BARRA_PENDIENTE))
+        p.fillRect(x, 7, round(ancho * self.avance / 100), 16, QColor(TURQUESA))
+        p.fillRect(x + ancho, 7, round(escala * self.atraso), 16, QColor(NARANJA))
         p.end()
 
 
@@ -59,8 +61,8 @@ class Planificacion(QWidget):
             self.boton(botones, "Añadir / reactivar B", lambda: self.cambiar("agregar"))
             self.boton(botones, "Renombrar", lambda: self.cambiar("renombrar"))
             self.boton(botones, "Archivar última", lambda: self.cambiar("archivar"))
-            layout.addWidget(QLabel("Verde oscuro · completado     Verde claro · pendiente     Naranja · atraso"
-                                    "     * Sin estimar, se representa con un día"))
+            layout.addWidget(leyenda_gantt())
+            layout.addWidget(QLabel("* Sin estimar, se representa con un día."))
         else:
             self.boton(botones, "Añadir meta", lambda: self.fila("", 0))
             self.boton(botones, "Quitar seleccionada", self.quitar)

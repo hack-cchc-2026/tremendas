@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QComboBox,
 from PyQt6.QtGui import QColor
 from ..estilo import etiqueta, tarjeta
 from comun.planificacion import Barra
+from comun.tema_nexoobra import leyenda_gantt
 
 
 class VistaReprogramacion(QWidget):
@@ -42,7 +43,8 @@ class VistaReprogramacion(QWidget):
         self.tabla.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.tabla.setMinimumHeight(180)
         c.addWidget(self.tabla)
-        c.addWidget(etiqueta("Los rangos incluyen atraso previsto. El verde muestra avance; el naranja, atraso. Se conserva la duración y el avance de cada etapa.", "pista"))
+        c.addWidget(leyenda_gantt())
+        c.addWidget(etiqueta("Los rangos incluyen el atraso previsto. Se conserva la duración base y el avance de cada etapa.", "pista"))
         layout.addWidget(comparacion)
         acciones = QHBoxLayout()
         self.regresar = QPushButton("Volver a Carta Gantt")

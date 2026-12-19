@@ -3,7 +3,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 
 class BackendE(QObject):
-    """Simulación local de terreno. No graba ni transmite reportes."""
+    """Marcaciones confirmadas por servidor cuando está conectado; otros reportes siguen locales."""
     pantalla = pyqtSignal(str, bool)
     aviso = pyqtSignal(str)
     cerrar = pyqtSignal()
@@ -22,11 +22,14 @@ class BackendE(QObject):
     habilitar = pyqtSignal(bool)
     reporte_confirmado = pyqtSignal(dict)
     marcacion_confirmada = pyqtSignal(str, datetime)
+    solicitar_jornada=pyqtSignal(dict)
 
     def __init__(self, ident, inicio_turno=time(8)):
         super().__init__()
         self.id, self.turno = ident, inicio_turno
         self.entrada = self.salida = None
+        self.servidor=False
+        self.esperando=False
         self.actual = "inicio"
         self.origen_voz = "menu"
         self.timer = QTimer(self)
@@ -49,6 +52,9 @@ class BackendE(QObject):
             self.limpiar.emit()
         elif nombre in ("menu", "asistencia"):
             self.actualizar_jornada()
+            if self.servidor and not self.esperando:
+                self.esperando=True
+                self.solicitar_jornada.emit(dict(tipo="JORNADA",accion="estado"))
         elif nombre in ("entrada", "salida"):
             self.hora.emit(nombre, datetime.now().strftime("%d/%m/%Y    ·    %H:%M"))
         self.pantalla.emit(nombre, nombre not in ("inicio", "menu"))
@@ -58,6 +64,11 @@ class BackendE(QObject):
         self.navegar(anterior.get(self.actual, "menu"))
 
     def marcar(self, tipo):
+        if self.servidor:
+            if not self.esperando:
+                self.esperando=True
+                self.solicitar_jornada.emit(dict(tipo='JORNADA',accion='marcar',marca=tipo))
+            return
         ahora = datetime.now().replace(second=0, microsecond=0)
         if tipo == "entrada" and not self.entrada:
             self.entrada = ahora
@@ -67,6 +78,17 @@ class BackendE(QObject):
             return
         self.marcacion_confirmada.emit(tipo, ahora)
         self.navegar("asistencia")
+
+    def recibir_jornada(self,msg):
+        self.esperando=False
+        if "error" in msg:
+            self.aviso.emit(msg["error"]);return
+        if not msg.get("confirmado"):return
+        self.entrada=datetime.fromisoformat(msg["entrada"]) if msg.get("entrada") else None
+        self.salida=datetime.fromisoformat(msg["salida"]) if msg.get("salida") else None
+        if self.actual in ("entrada","salida"):
+            self.navegar("asistencia")
+        else:self.actualizar_jornada()
 
     def actualizar_jornada(self):
         estado = "Entrada pendiente"

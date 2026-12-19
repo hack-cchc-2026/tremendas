@@ -51,7 +51,13 @@ def crear(ident, cliente=None):
     backend.campos.connect(ventana.etapa.mostrar_campos)
     backend.campos.connect(lambda *_: ventana.mostrar_actividad(backend.actividad))
     backend.previa.connect(ventana.panel.anterior.setText)
+    jornada=ventana.vistas['ia']
+    ventana.botones['ia'].clicked.connect(lambda: jornada.leer() if jornada.version is None and not jornada.pendiente else None)
     if cliente is not None:
+        jornada.solicitar.connect(cliente.enviar)
+        cliente.senal_jornada.connect(jornada.recibir)
+        cliente.senal_jornada.connect(ventana.vistas['asistencia'].mostrar)
+        ventana.botones['asistencia'].clicked.connect(lambda: jornada.leer() if jornada.version is None and not jornada.pendiente else None)
         backend.solicitar.connect(cliente.enviar)
         backend.enviar.connect(cliente.enviar_senal)
         cliente.senal_mensaje.connect(backend.mensaje)
@@ -61,6 +67,8 @@ def crear(ident, cliente=None):
         cliente.senal_plan.connect(backend.recibir_plan)
         cliente.senal_plan.connect(ventana.mostrar_obra)
         cliente.senal_informes.connect(backend.recibir_informes)
+    else:
+        jornada.estado.setText('Conecta al servidor para guardar y actualizar jornadas.')
     backend.iniciar()
     return ventana
 

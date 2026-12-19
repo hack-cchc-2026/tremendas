@@ -1,9 +1,8 @@
-from pathlib import Path
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtCore import QTimer, pyqtSignal
 from PyQt6.QtWidgets import (QSizePolicy, QFrame, QHBoxLayout, QLabel, QScrollArea, QStackedWidget,
                              QVBoxLayout, QWidget)
 from .estilo import ESTILO, boton, texto
+from comun.tema_nexoobra import cargar_fuentes, marca
 from .ventanas.resumen import Resumen
 from .ventanas.etapa import Etapa
 from .ventanas.planificacion import MetasActividad
@@ -11,7 +10,7 @@ from .ventanas.trabajadores import Trabajadores
 from .ventanas.asistencia import Asistencia
 from .ventanas.reportes import Reportes
 from .ventanas.informes import InformesActividad
-from .ventanas.asistente import Asistente
+from .ventanas.jornada import Jornada
 from .ventanas.riesgos import RiesgosDotacion
 from .ventanas.mensajes import Mensajes
 
@@ -22,6 +21,7 @@ class VentanaB(QWidget):
     def __init__(self, ident):
         super().__init__()
         self.id = ident
+        cargar_fuentes()
         self.setObjectName("base")
         self.setWindowTitle(f"NexoObra | {ident} · Control de etapa")
         self.setStyleSheet(ESTILO)
@@ -34,11 +34,7 @@ class VentanaB(QWidget):
         cabecera.setObjectName("header")
         h = QHBoxLayout(cabecera)
         h.setContentsMargins(22,10,22,10)
-        logo = QLabel("NexoObra")
-        pix = QPixmap(str(Path(__file__).parents[2] / "agente_a/frontend/nexoobra-horizontal.png"))
-        if not pix.isNull():
-            logo.setPixmap(pix.scaled(164,45,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
-        h.addWidget(logo)
+        h.addWidget(marca(compacta=True))
         h.addStretch()
         self.obra = texto("Planificación", "suave")
         h.addWidget(self.obra)
@@ -62,7 +58,7 @@ class VentanaB(QWidget):
         for clave, nombre in (("panel","Resumen"),("etapa","Mi etapa"),("planificacion","Metas"),
                               ("trabajadores","Trabajadores"),("asistencia","Asistencia"),("riesgos","Riesgos de dotación"),
                               ("reportes","Reportes"),("informes","Informes"),
-                              ("ia","Asistente IA"),("mensajes","Mensajes")):
+                              ("ia","Plan diario IA"),("mensajes","Mensajes")):
             b = boton(nombre, "nav")
             b.setCheckable(True)
             b.setAutoExclusive(True)
@@ -74,7 +70,7 @@ class VentanaB(QWidget):
         lateral.addWidget(salir)
         nav = QScrollArea()
         nav.setFixedWidth(236)
-        nav.setStyleSheet("QScrollArea {background:#102e43}")
+        nav.setStyleSheet("QScrollArea {background:#171D24}")
         nav.setWidgetResizable(True)
         nav.setWidget(menu)
         cuerpo.addWidget(nav)
@@ -104,7 +100,7 @@ class VentanaB(QWidget):
         self.mensajes = Mensajes()
         self.vistas = dict(panel=self.panel, etapa=self.etapa, planificacion=self.planificacion,
                           trabajadores=Trabajadores(), asistencia=Asistencia(), reportes=self.reportes,
-                          informes=self.informes, ia=Asistente(), mensajes=self.mensajes,riesgos=RiesgosDotacion())
+                          informes=self.informes, ia=Jornada(), mensajes=self.mensajes,riesgos=RiesgosDotacion())
         for clave, vista in self.vistas.items():
             self.pila.addWidget(vista)
             if clave not in ("panel", "planificacion", "informes"):
