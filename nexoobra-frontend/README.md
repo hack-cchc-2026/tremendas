@@ -40,3 +40,6 @@ Para habilitar OpenAI, copiar `backend/.env.example` a `backend/.env` y configur
 Pruebas: `node --test tests/*.test.cjs` (23 aprobadas, incluido HTTP con proveedor simulado). La interfaz nueva debe verificarse en navegador real del equipo; el ejecutable Chromium local no estuvo disponible.
 
 El servidor solo escucha en 127.0.0.1, no acepta orígenes externos ni hospeda archivos de configuración. No desplegar públicamente sin autenticación por proyecto, permisos por rol, controles de consumo y almacenamiento adecuado. El frontend estático anterior sigue disponible, pero no puede ejecutar la API. No enviar datos reales ni exponer credenciales.
+
+## Repositorio compartido
+Esta rama incluye el servidor TCP y los agentes Python de Tremendas junto al frontend web con el logotipo de NexoObra. Consulta las instrucciones de arranque y pruebas del [README de la raíz](../README.md) y la [correspondencia de roles y pendientes de integración](INTEGRATION.md). Ambos sistemas siguen siendo independientes; no hay sincronización HTTP↔TCP implementada.

@@ -1,7 +1,7 @@
 # Integración del backend y del agente de continuidad
 
 ## Estado actual
-Este PR contiene un servidor Node.js de referencia y un frontend conectado a él por HTTP, además de las reglas de negocio existentes. No reemplaza el backend que esté desarrollando el equipo. No hay una API oficial visible en el repositorio a la fecha de esta integración.
+Este PR contiene un servidor Node.js de referencia y un frontend conectado a él por HTTP, además de las reglas de negocio existentes. No reemplaza el backend que esté desarrollando el equipo. El equipo dispone de un servidor TCP en Python (servidor/main.py, localhost:5060), con protocolo JSON enmarcado por longitud, permisos en comun/permisos.py y almacenamiento de informes en SQLite. El servidor Node de referencia funciona por HTTP; aún no hay un adaptador que sincronice ambos sistemas.
 
 ## Contrato de referencia v1 (mismo origen)
 | Método y ruta | Respuesta / propósito |
@@ -24,3 +24,20 @@ El backend determina las señales con las mismas reglas auditables. OpenAI Respo
 5. Probar el flujo real en ambiente de ensayo (datos ficticios), revisar resultados y luego decidir si procede un piloto con supervisores.
 
 Referencias de implementación: https://developers.openai.com/api/docs/guides/structured-outputs y https://developers.openai.com/api/docs/quickstart.
+
+## Correspondencia con los agentes del equipo
+
+| Web | Bus TCP | Alcance |
+|---|---|---|
+| admin | A | Dirección y Gantt global |
+| plan | B1, B2, … | Etapa y dependencias |
+| cost | C | Costos, compras y restricciones |
+| prev | D | Prevención y seguimiento |
+| worker | E1, E2, … | Reportes de terreno |
+
+El bus admite REGISTRO, SENAL, GUARDAR_INFORME y LISTAR_INFORMES (protocolo en comun/protocolo.py). La matriz permite E → D y D → A/B/C/E; B solo puede comunicarse con etapas B adyacentes. Los informes se consultan por autor B/C/D. El identificador TCP no constituye autenticación real.
+
+Para integrar, acordar un adaptador HTTP↔TCP con identidad y autorización de servidor, eventos estructurados (actividad, tipo, origen, estado, identificador estable, fecha), almacenamiento común e idempotencia. No enviar los reportes médicos al análisis de IA ni saltarse la matriz de comunicación. No duplicar registros en los dos servidores sin reconciliación.
+
+### Comprobación de la rama sincronizada
+Se ejecutaron 23 pruebas web/API con proveedor simulado y 2 pruebas del bus Python sin PyQt: comunicación E1 → D → A, rechazo E1 → A y separación de informes por autor en SQLite. Ejecutar desde la raíz `python nexoobra-frontend/tests/test_bus.py`. Las pruebas no demuestran integración entre web y TCP, ejecución de interfaz de escritorio ni llamada real al proveedor.
