@@ -23,6 +23,13 @@ def crear(ident, cliente=None, nombre_usuario=""):
     backend.reiniciar.connect(ventana.reiniciar_obra)
     ventana.solicitar_vista.connect(backend.abrir_vista)
     riesgo.preparar.connect(backend.preparar_riesgo)
+    reprogramacion = vistas["reprogramacion"]
+    riesgo.reprogramar.connect(backend.abrir_reprogramacion)
+    ventana.planificacion.reprogramar.connect(backend.abrir_reprogramacion)
+    reprogramacion.seleccionar.connect(backend.seleccionar_propuesta)
+    reprogramacion.aprobar.connect(backend.aprobar_propuesta)
+    reprogramacion.volver.connect(backend.abrir_plan)
+    backend.propuesta_actualizada.connect(reprogramacion.mostrar)
     backend.riesgos_actualizados.connect(riesgo.mostrar)
     backend.riesgos_actualizados.connect(vistas["panel"].mostrar_riesgos)
     vistas["panel"].abrir_riesgos.connect(lambda: backend.abrir_vista("riesgos"))

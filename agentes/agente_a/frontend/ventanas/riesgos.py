@@ -6,6 +6,7 @@ from ..estilo import etiqueta, tarjeta
 
 class VistaRiesgos(QWidget):
     preparar = pyqtSignal(str)
+    reprogramar = pyqtSignal(str)
     def __init__(self):
         super().__init__()
         self.filas=[]
@@ -33,7 +34,11 @@ class VistaRiesgos(QWidget):
         self.boton.setStyleSheet("QPushButton {background:#33E2CA;color:#071B29;border-radius:7px;padding:10px 14px} QPushButton:hover {background:#55A9FF} QPushButton:disabled {background:#39424B;color:#A1ABB5}")
         self.boton.setEnabled(False)
         self.boton.clicked.connect(self.emitir)
-        d.addWidget(self.titulo);d.addWidget(self.texto);d.addWidget(self.boton)
+        self.b_reprogramar=QPushButton("Simular reprogramación de la Gantt")
+        self.b_reprogramar.setStyleSheet(self.boton.styleSheet())
+        self.b_reprogramar.setEnabled(False)
+        self.b_reprogramar.clicked.connect(self.emitir_reprogramacion)
+        d.addWidget(self.titulo);d.addWidget(self.texto);d.addWidget(self.b_reprogramar);d.addWidget(self.boton)
         l.addWidget(detalle);l.addStretch()
         self.tabla.currentCellChanged.connect(self.seleccionar)
 
@@ -62,7 +67,7 @@ class VistaRiesgos(QWidget):
             self.titulo.setText("Plan de recuperación")
             self.titulo.setStyleSheet("")
             self.texto.setText("Sin datos confirmados para esta obra. Solicita a Planificación un reporte de dotación.")
-            self.boton.setEnabled(False);return
+            self.boton.setEnabled(False);self.b_reprogramar.setEnabled(False);return
         r=self.filas[fila]
         self.titulo.setText(r["nivel"]+" · "+r["etapa"]+" · "+r["titulo"])
         self.titulo.setStyleSheet("color: "+{"CRÍTICO":"#FF8782","ALTO":"#FFB46A","CONTROLADO":"#33E2CA","CERRADO":"#B8C4D0","REVISAR":"#55A9FF"}[r["nivel"]])
@@ -70,8 +75,13 @@ class VistaRiesgos(QWidget):
         impacto=("Etapas posteriores en la Gantt: "+", ".join(siguientes)+". Verifica si dependen del frente afectado.") if siguientes else "No hay etapas posteriores en la Gantt."
         self.texto.setText(f"Reporte {r['hora']} · Mínimo validado: {r['minima']} · Avance: {r['avance']:.1f}% · Atraso registrado: {r['atraso']} días\n"
                           +impacto+"\n\n"+"\n".join(f"{i}. {rol}: {accion}" for i,(rol,accion) in enumerate(r["acciones"],1)))
+        self.b_reprogramar.setEnabled(True)
         self.boton.setEnabled(r["nivel"] in ("CRÍTICO","ALTO","REVISAR"))
 
     def emitir(self):
         fila=self.tabla.currentRow()
         if 0<=fila<len(self.filas):self.preparar.emit(self.filas[fila]["etapa"])
+
+    def emitir_reprogramacion(self):
+        fila=self.tabla.currentRow()
+        if 0<=fila<len(self.filas):self.reprogramar.emit(self.filas[fila]["etapa"])

@@ -4,8 +4,8 @@ from ..estilo import Pagina, tarjeta, texto, boton
 
 
 class RiesgosDotacion(Pagina):
-    evaluar = pyqtSignal(int,int,int,bool)
-    reportar = pyqtSignal(int,int,int,bool)
+    evaluar = pyqtSignal(int,int,int,bool,int)
+    reportar = pyqtSignal(int,int,int,bool,int)
 
     def __init__(self):
         super().__init__("Riesgos de dotación", "Evalúa la falta de trabajadores de tu etapa y comunica medidas propuestas a Dirección.")
@@ -24,6 +24,12 @@ class RiesgosDotacion(Pagina):
         form.addRow("Trabajadores disponibles",self.disponible)
         self.detenida=QCheckBox("La etapa está efectivamente detenida")
         form.addRow(self.detenida)
+        self.atraso_previsto=QSpinBox()
+        self.atraso_previsto.setRange(-1,9999)
+        self.atraso_previsto.setSpecialValueText("Sin estimación confirmada")
+        self.atraso_previsto.setValue(-1)
+        form.addRow("Atraso total previsto (días)",self.atraso_previsto)
+        form.addRow(texto("Incluye el atraso ya registrado; no sumes dos veces los mismos días."))
         self.confirmar=QCheckBox("Confirmo que las cifras corresponden a la jornada actual")
         form.addRow(self.confirmar)
         l.addLayout(form)
@@ -40,7 +46,7 @@ class RiesgosDotacion(Pagina):
         self.detalle=texto("Completa la dotación requerida, mínima y disponible.")
         r.addWidget(self.estado);r.addWidget(self.detalle)
         self.caja.addWidget(resultado);self.caja.addStretch()
-        for c in (self.requerida,self.minima,self.disponible):
+        for c in (self.requerida,self.minima,self.disponible,self.atraso_previsto):
             c.valueChanged.connect(self.invalidar)
         self.detenida.toggled.connect(self.invalidar)
         self.confirmar.toggled.connect(self.invalidar)
@@ -54,11 +60,11 @@ class RiesgosDotacion(Pagina):
         if not self.confirmar.isChecked():
             self.estado.setText("Confirma las cifras de la jornada.")
             return
-        senal.emit(self.requerida.value(),self.minima.value(),self.disponible.value(),self.detenida.isChecked())
+        senal.emit(self.requerida.value(),self.minima.value(),self.disponible.value(),self.detenida.isChecked(),self.atraso_previsto.value())
 
     def mostrar(self,r):
         self.estado.setText(r["nivel"]+" · "+r["titulo"])
-        self.detalle.setText(f"Brecha: {r['brecha']} trabajadores · Avance {r['avance']:.1f}% · Atraso registrado {r['atraso']} días\n\n"+
+        self.detalle.setText(f"Brecha: {r['brecha']} trabajadores · Avance {r['avance']:.1f}% · Atraso registrado {r['atraso']} días · Pronóstico: "+(str(r["atraso_previsto"])+" días" if r["atraso_previsto"] is not None else "sin estimar")+"\n\n"+
                             "\n\n".join(f"{i}. {rol}: {accion}" for i,(rol,accion) in enumerate(r["acciones"],1)))
         self.enviar.setEnabled(True)
 

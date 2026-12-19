@@ -7,6 +7,8 @@ class Resumen(Pagina):
         super().__init__("Resumen de etapa", "Esperando la planificación de la obra…")
         fila = QHBoxLayout()
         self.caja.addLayout(fila)
+        self.pronostico = texto("Atraso total previsto: sin datos", "suave")
+        self.caja.addWidget(self.pronostico)
         self.avance = texto("—", "numero")
         self.atraso = texto("—", "demora")
         self.duracion = texto("—", "numero")

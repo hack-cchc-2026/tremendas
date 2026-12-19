@@ -36,8 +36,8 @@ class Backend0(QObject):
         total = 0
         for a,inicio,dias in carta.tramos():
             filas.append(([a.responsable, f"{a.avance:.0f}% · {a.nombre}"], a.estado,
-                          inicio, dias, a.avance, a.atraso_dias))
-            total += dias + a.atraso_dias
+                          inicio, dias, a.avance, a.atraso_proyectado))
+            total += dias + a.atraso_proyectado
         avance = sum(a.avance for a in carta.actividades) / max(1,len(filas))
         notas = datos["historial"]
         calidad = str(notas[0]["nota"]) + "/7" if notas else "Sin evaluar"

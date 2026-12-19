@@ -155,3 +155,14 @@ del protocolo no cambian; las cuentas ficticias solo se crean en una base demo n
   conserva los mensajes/objetos según el protocolo existente, pero la vista
   todavía no recarga el histórico al reiniciar. No se cambian permisos ni servidor.
 - Prueba: `python pruebas/riesgos_dotacion.py`.
+
+### Reprogramación de la Gantt por dotación (A y B)
+
+1. En B > Riesgos de dotación, el responsable puede informar el **atraso total previsto** de su etapa en días, incluyendo los días de atraso real ya registrados. «Sin estimación confirmada» deja el riesgo visible, sin proponer fechas inventadas.
+2. En A > Riesgos operacionales > Simular reprogramación (o Carta Gantt > Reprogramación de la Gantt), el motor compara los rangos vigentes y propuestos, calcula el desplazamiento de cada etapa posterior y el cambio en la fecha relativa de término.
+3. Dirección revisa el impacto y aprueba explícitamente. El servidor recalcula dentro de una transacción, verifica la huella del cronograma vigente y almacena el pronóstico aprobado y el historial de revisiones en SQLite (`reprogramaciones`). B recibe el pronóstico actualizado para su etapa y el resumen del supervisor 0 refleja el mismo calendario.
+4. Un nuevo reporte confirmado puede reducir el pronóstico si se recupera la dotación. Nunca reduce el atraso real registrado. Se usa `max(atraso real, atraso programado)`, sin acumular dos veces el mismo retraso. Guardar metas y avance desde B no sobrescribe el pronóstico.
+
+**Límites:** se conserva el modelo secuencial de etapas existente, con días relativos (no calendario laboral ni dependencias CPM). No se desplazan etapas posteriores ya iniciadas ni se aprueban cronogramas con duraciones sin estimar. La previsión depende del plazo reportado por el responsable, no de una fórmula de productividad ni de IA. No se asignan trabajadores, no se reinicia la obra ni se envían directivas de forma automática. Los reportes de dotación siguen siendo manuales y las propuestas viven en la sesión de A; las revisiones aprobadas sí persisten. El servidor migra la base existente sin eliminar datos.
+
+Prueba: `python pruebas/reprogramacion_gantt.py` (motor, socket B→A, permisos, vista previa, aprobación, persistencia, conflicto de versión, recuperación y aislamiento por obra).

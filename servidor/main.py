@@ -58,6 +58,13 @@ class Bus:
                 conex.enviar(respuesta)
                 if supervisor and respuesta["accion"] != "leer":
                     self.supervisar("0", supervisor, {})
+                if respuesta["accion"] == "reprogramar":
+                    with self.lock:
+                        encargado = self.conex.get(msg["etapa"])
+                    if encargado:
+                        plan_b = plan.gestionar(msg["etapa"], {}, ids)
+                        plan_b["accion"] = "reprogramar"
+                        encargado.enviar(plan_b)
                 if direccion and respuesta["accion"] == "guardar":
                     direccion.enviar(plan.gestionar("A", {"obra": getattr(direccion, "obra", 1)}, ids))
             except ValueError as error:

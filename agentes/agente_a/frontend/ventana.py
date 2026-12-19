@@ -13,6 +13,7 @@ from .ventanas.planificacion import CartaGanttObra
 from .ventanas.area import VistaArea, VistaPendiente, VistaPlanificacion
 from .ventanas.directiva import VistaDirectiva
 from .ventanas.riesgos import VistaRiesgos
+from .ventanas.reprogramacion import VistaReprogramacion
 
 
 class VentanaA(QWidget):
@@ -124,6 +125,7 @@ class VentanaA(QWidget):
             "prevencion": VistaArea("Prevención"),
             "trabajadores": VistaPendiente("Trabajadores","Sin datos de trabajadores disponibles para Dirección."),
             "riesgos": VistaRiesgos(),
+            "reprogramacion": VistaReprogramacion(),
             "directiva": VistaDirectiva()
         }
         for vista in self.vistas.values():
@@ -145,7 +147,7 @@ class VentanaA(QWidget):
         self.pila.setCurrentWidget(self.vistas[nombre])
         self.texto_alerta.hide()
         for pagina, boton in self.botones.items():
-            boton.setProperty("activo",pagina==nombre)
+            boton.setProperty("activo",pagina==nombre or (nombre=="reprogramacion" and pagina=="planificacion"))
             tipo,color=self.iconos[pagina]
             boton.setIcon(icono(tipo,"#071B29" if pagina==nombre else color))
             boton.style().unpolish(boton)

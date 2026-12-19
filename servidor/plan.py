@@ -3,6 +3,7 @@ import sqlite3
 from contextlib import closing
 from servidor import almacen, usuarios
 from comun.modelos import CartaGantt
+from comun.reprogramacion import proponer, huella
 
 
 def iniciar():
@@ -27,6 +28,12 @@ def iniciar():
         db.execute("INSERT OR IGNORE INTO obras VALUES(1,'Obra principal')")
         if "obra" not in [r[1] for r in db.execute("PRAGMA table_info(actividades)")]:
             db.execute("ALTER TABLE actividades ADD COLUMN obra INTEGER NOT NULL DEFAULT 1")
+        if "atraso_programado" not in [r[1] for r in db.execute("PRAGMA table_info(actividades)")]:
+            db.execute("ALTER TABLE actividades ADD COLUMN atraso_programado INTEGER NOT NULL DEFAULT 0")
+        db.execute("""CREATE TABLE IF NOT EXISTS reprogramaciones(
+            id INTEGER PRIMARY KEY, obra INTEGER NOT NULL, etapa TEXT NOT NULL,
+            antes INTEGER NOT NULL, despues INTEGER NOT NULL,
+            fecha TEXT DEFAULT CURRENT_TIMESTAMP)""")
         db.execute("""CREATE TABLE IF NOT EXISTS evaluaciones(
             id INTEGER PRIMARY KEY, obra INTEGER NOT NULL REFERENCES obras(id),
             nota INTEGER NOT NULL CHECK(nota BETWEEN 1 AND 7), comentario TEXT NOT NULL,
@@ -47,11 +54,11 @@ def registrar_objeto(autor, destino, datos):
 
 def carta(db, obra=None):
     filas = []
-    for n, nombre, duracion, atraso, avance in db.execute(
-            "SELECT numero,nombre,duracion,atraso,avance FROM actividades WHERE activa AND (? IS NULL OR obra=?) ORDER BY numero", (obra,obra)):
+    for n, nombre, duracion, atraso, avance, programado in db.execute(
+            "SELECT numero,nombre,duracion,atraso,avance,atraso_programado FROM actividades WHERE activa AND (? IS NULL OR obra=?) ORDER BY numero", (obra,obra)):
         metas = db.execute("SELECT nombre,avance FROM metas WHERE etapa=? ORDER BY orden", (n,))
         filas.append(dict(nombre=nombre, responsable=f"B{n}", duracion_estimada_dias=duracion,
-                          atraso_dias=atraso, avance_manual=avance,
+                          atraso_dias=atraso, avance_manual=avance, atraso_programado_dias=programado,
                           metas=[dict(nombre=m, avance=a) for m, a in metas]))
     return CartaGantt.desde_datos(filas)
 
@@ -110,6 +117,17 @@ def gestionar(autor, msg, conectados):
                 if not db.execute("UPDATE actividades SET nombre=? WHERE activa AND obra=? AND 'B'||numero=?",
                            (nombre_valido(msg.get("nombre")), obra, msg["id"])).rowcount:
                     raise ValueError("La etapa no pertenece a esta obra.")
+        elif autor == "A" and accion == "reprogramar":
+            vigente = carta(db, obra)
+            if msg.get("huella") != huella(vigente):
+                raise ValueError("La Gantt cambió. Actualiza la propuesta antes de aprobar.")
+            propuesta = proponer(vigente, msg.get("etapa"), msg.get("atraso_total"))
+            etapa = propuesta["etapa"]
+            anterior = next(a.atraso_proyectado for a in vigente.actividades if a.responsable == etapa)
+            db.execute("UPDATE actividades SET atraso_programado=? WHERE activa AND obra=? AND 'B'||numero=?",
+                       (propuesta["atraso_total"], obra, etapa))
+            db.execute("INSERT INTO reprogramaciones(obra,etapa,antes,despues) VALUES(?,?,?,?)",
+                       (obra, etapa, anterior, propuesta["atraso_total"]))
         elif autor.startswith("B") and accion == "guardar":
             n = int(autor[1:])
             duracion, atraso, avance = msg["duracion"], msg["atraso"], msg["avance"]
