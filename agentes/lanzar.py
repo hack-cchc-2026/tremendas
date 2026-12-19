@@ -24,6 +24,8 @@ def main(predeterminado=None):
     if ident.upper() == "E":
         ident = ""
     app = QApplication([])
+    from comun.tema_nexoobra import cargar_fuentes
+    cargar_fuentes()
 
     cliente = Cliente(ident)
     login = Inicio(ident, movil=terreno)
@@ -41,7 +43,8 @@ def main(predeterminado=None):
 
     def abrir(codigo):
         cliente.id = codigo
-        app.ventana = VENTANAS[codigo[0]](codigo, cliente)
+        app.ventana = (crear_a(codigo, cliente, nombre_usuario=acceso.ident)
+                       if codigo == "A" else VENTANAS[codigo[0]](codigo, cliente))
         cliente.finished.connect(app.ventana.close)
         app.ventana.show()
         login.accept()

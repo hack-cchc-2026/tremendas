@@ -8,7 +8,7 @@ from agentes.agente_a.backend.backend import BackendA
 from agentes.agente_a.frontend.ventana import VentanaA
 
 
-def crear(ident, cliente=None):
+def crear(ident, cliente=None, nombre_usuario=""):
     ventana = VentanaA(ident)
     backend = BackendA(ident)
     backend.setParent(ventana)
@@ -26,6 +26,7 @@ def crear(ident, cliente=None):
     ventana.planificacion.confirmado.connect(backend.archivar)
 
     # BACKEND → FRONTEND: contenido, errores y navegación.
+    backend.perfil.connect(ventana.mostrar_perfil)
     backend.navegar.connect(ventana.mostrar_vista)
     backend.aviso.connect(ventana.avisar)
     backend.conexion.connect(ventana.mostrar_conexion)
@@ -50,6 +51,7 @@ def crear(ident, cliente=None):
         cliente.finished.connect(backend.desconectado)
         cliente.senal_plan.connect(backend.recibir_plan)
 
+    backend.identificar(nombre_usuario)
     backend.iniciar()
     return ventana
 

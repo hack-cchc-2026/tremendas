@@ -12,11 +12,13 @@ from agentes.agente_a.backend.backend import BackendA
 
 def main():
     app = QApplication.instance() or QApplication([])
-    ventana = crear("A")
+    ventana = crear("A", nombre_usuario="Sofia.demo")
+    assert ventana.nombre_usuario.text() == "Sofia.demo"
+    assert ventana.avatar.text() == "S"
     backend = ventana.findChild(BackendA)
     backend.conectados(["A", "B1", "B2", "C", "D", "E1"])
     assert "E1" not in backend.destinos
-    backend.recibir_plan(dict(accion="leer", actividades=[
+    backend.recibir_plan(dict(accion="leer", obra=1, obras=[dict(id=1,nombre="Obra de ejemplo")], actividades=[
         dict(nombre="Obras preliminares", responsable="B1", duracion_estimada_dias=7,
              atraso_dias=0, avance_manual=100, metas=[]),
         dict(nombre="Obra gruesa", responsable="B2", duracion_estimada_dias=21,

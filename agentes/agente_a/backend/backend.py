@@ -4,6 +4,7 @@ from comun.backend import Backend
 
 
 class BackendA(Backend):
+    perfil = pyqtSignal(str)
     informe = pyqtSignal(str, str)
     detalle_informe = pyqtSignal(str, str)
     obras = pyqtSignal(list, int)
@@ -18,6 +19,10 @@ class BackendA(Backend):
         self.obra = 1
         self.informes_recibidos = {}
         self.registro_sesion = []
+
+    def identificar(self, nombre):
+        self.nombre_usuario = nombre.strip()
+        self.perfil.emit(self.nombre_usuario)
 
     def guardar_registro(self, texto):
         # Se conserva en el backend local de A; no se muestra como una ventana.
