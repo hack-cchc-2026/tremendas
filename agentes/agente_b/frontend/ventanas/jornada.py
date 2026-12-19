@@ -1,7 +1,7 @@
 """Edición de jornada y revisión de una propuesta de asignaciones."""
 from PyQt6.QtCore import pyqtSignal,QDate,QSignalBlocker,QRunnable,QObject,QThreadPool
 from PyQt6.QtWidgets import (QDateEdit,QHBoxLayout,QTableWidget,QTableWidgetItem,QHeaderView,
-                             QPlainTextEdit,QCheckBox,QAbstractItemView)
+                             QPlainTextEdit,QCheckBox,QAbstractItemView,QVBoxLayout)
 from ..estilo import Pagina,boton,texto
 from comun import plan_diario,ia_plan_diario
 
@@ -21,6 +21,7 @@ class Jornada(Pagina):
     solicitar=pyqtSignal(dict)
     def __init__(self):
         super().__init__("Plan diario inteligente","Planifica por turnos AM/PM y actualiza la jornada cuando cambie la asistencia.")
+        self.caja.setSpacing(8)
         self.version=None;self.dirty=False;self.clave=None;self.pendiente=False;self.trabajos={};self.ultima=None
         fila=QHBoxLayout();self.fecha=QDateEdit(QDate.currentDate())
         self.fecha.setCalendarPopup(True);self.fecha.setDisplayFormat("dd/MM/yyyy")
@@ -28,40 +29,45 @@ class Jornada(Pagina):
         cargar=boton("Cargar / descartar edición");cargar.clicked.connect(self.leer);fila.addWidget(cargar);fila.addStretch()
         self.caja.addLayout(fila)
         self.estado=texto("Carga la jornada para comenzar.","badge");self.caja.addWidget(self.estado)
-        self.caja.addWidget(texto("Personal de la etapa","h"))
-        self.caja.addWidget(texto("Utiliza el identificador E de cada trabajador, oficio confirmado y estado: Pendiente, Presente, Ausente o Retirado. No se presume ausencia por falta de marcación.","suave"))
+        panel=QHBoxLayout();panel.setSpacing(22);self.caja.addLayout(panel,1)
+        izquierda=QVBoxLayout();derecha=QVBoxLayout();izquierda.setSpacing(7);derecha.setSpacing(8)
+        panel.addLayout(izquierda, 6);panel.addLayout(derecha,4)
+        izquierda.addWidget(texto("Personal de la etapa","h"))
+        izquierda.addWidget(texto("Utiliza el identificador E de cada trabajador, oficio confirmado y estado: Pendiente, Presente, Ausente o Retirado. No se presume ausencia por falta de marcación.","suave"))
         self.personal=self.tabla(["ID E","Oficio","Estado"])
-        self.caja.addWidget(self.personal);self.agregar_controles(self.personal,["E","", "Pendiente"])
-        self.caja.addWidget(texto("Tareas de la jornada","h"))
-        self.caja.addWidget(texto("AM o PM; prioridad 3 = crítica, 1 = baja; oficio igual al del personal; Liberada = Sí solo tras validar precedencias, permisos, materiales y seguridad.","suave"))
+        izquierda.addWidget(self.personal);self.agregar_controles(izquierda,self.personal,["E","", "Pendiente"])
+        izquierda.addWidget(texto("Tareas de la jornada","h"))
+        izquierda.addWidget(texto("AM o PM; prioridad 3 = crítica, 1 = baja; oficio igual al del personal; Liberada = Sí solo tras validar precedencias, permisos, materiales y seguridad.","suave"))
         self.tareas=self.tabla(["Tarea","Oficio","Bloque","Mín.","Objetivo","Prioridad","Liberada"])
-        self.caja.addWidget(self.tareas);self.agregar_controles(self.tareas,["","","AM","1","1","2","No"])
-        self.metas=texto("");self.caja.addWidget(self.metas);self.metas_pendientes=[]
-        importar=boton("Importar metas pendientes como borrador");importar.clicked.connect(self.importar_metas);self.caja.addWidget(importar)
+        izquierda.addWidget(self.tareas);self.agregar_controles(izquierda,self.tareas,["","","AM","1","1","2","No"])
+        self.metas=texto("");izquierda.addWidget(self.metas);self.metas_pendientes=[]
+        importar=boton("Importar metas pendientes como borrador");importar.clicked.connect(self.importar_metas);izquierda.addWidget(importar)
         fila=QHBoxLayout();self.guardar=boton("Guardar y recalcular plan","primario")
         self.guardar.setEnabled(False);self.guardar.clicked.connect(self.enviar);fila.addWidget(self.guardar)
         self.ia=QCheckBox("Recomendaciones automáticas IA");self.ia.setChecked(True);fila.addWidget(self.ia)
-        self.caja.addLayout(fila)
-        self.plan=QPlainTextEdit();self.plan.setReadOnly(True);self.plan.setMinimumHeight(230)
-        self.caja.addWidget(texto("Propuesta actual · no autorizada","h"));self.caja.addWidget(self.plan)
-        self.recomendaciones=QPlainTextEdit();self.recomendaciones.setReadOnly(True);self.recomendaciones.setMinimumHeight(150)
-        self.caja.addWidget(texto("Análisis de recuperación IA","h"));self.caja.addWidget(self.recomendaciones)
+        izquierda.addLayout(fila)
+        self.plan=QPlainTextEdit();self.plan.setReadOnly(True);self.plan.setMinimumHeight(180)
+        derecha.addWidget(texto("Propuesta actual · no autorizada","h"));derecha.addWidget(self.plan,2)
+        self.recomendaciones=QPlainTextEdit();self.recomendaciones.setReadOnly(True);self.recomendaciones.setMinimumHeight(110)
+        derecha.addWidget(texto("Análisis de recuperación IA","h"));derecha.addWidget(self.recomendaciones,1)
         self.ia.toggled.connect(self.configurar_ia)
         self.fecha.dateChanged.connect(self.leer)
-        self.caja.addStretch()
+        izquierda.addStretch()
 
     def tabla(self,titulos):
         t=QTableWidget(0,len(titulos));t.setHorizontalHeaderLabels(titulos);t.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        t.setMinimumHeight(155);t.verticalHeader().setDefaultSectionSize(36)
+        if len(titulos)==7:
+            for k in (2,3,4,5,6):t.horizontalHeader().setSectionResizeMode(k,QHeaderView.ResizeMode.ResizeToContents)
+        t.setMinimumHeight(145);t.setMaximumHeight(166);t.verticalHeader().setDefaultSectionSize(32)
         t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         t.itemChanged.connect(self.editar);return t
 
-    def agregar_controles(self,tabla,valores):
+    def agregar_controles(self,layout,tabla,valores):
         fila=QHBoxLayout()
         add=boton("Agregar fila");remove=boton("Eliminar seleccionada")
         add.clicked.connect(lambda:self.fila(tabla,valores,True))
         remove.clicked.connect(lambda:self.eliminar(tabla))
-        fila.addWidget(add);fila.addWidget(remove);fila.addStretch();self.caja.addLayout(fila)
+        fila.addWidget(add);fila.addWidget(remove);fila.addStretch();layout.addLayout(fila)
 
     def fila(self,t,vals,editar=False):
         if t.rowCount()>=(60 if t is self.personal else 30):return

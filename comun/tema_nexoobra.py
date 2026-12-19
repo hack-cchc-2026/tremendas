@@ -83,6 +83,7 @@ ESTILO_BASE = """
 QWidget, QDialog {background:#101216;color:#F5F7FA;font:10pt 'Poppins'}
 QLabel {background:transparent}
 QWidget#marcaContenedor {background:transparent}
+QFrame#header {background:#171D24;border-bottom:1px solid #46505A}
 QLabel#marcaNexo {font-size:24pt;font-weight:bold;color:#F5F7FA}
 QLabel#marca {color:#33E2CA;font-weight:bold}
 QLabel#titulo {font-size:23pt;font-weight:bold;color:#F5F7FA}

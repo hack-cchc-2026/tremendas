@@ -27,9 +27,9 @@ class VentanaC(Ventana):
         cargar_fuentes()
         self.setStyleSheet(ESTILO_COSTOS)
         self.setWindowTitle("NexoObra | Control de costos")
-        self.resize(920, min(850,self.screen().availableGeometry().height()-64))
+        self.resize(min(1400,self.screen().availableGeometry().width()-36), min(900,self.screen().availableGeometry().height()-64))
         # Conserva las ventanas y conexiones existentes del agente.
-        panel_layout=self.panel.layout()
+        panel_layout=self.acciones
         self.informes = InformesCostos(self)
         self.pila.addWidget(self.informes)
         self.analisis=VistaAnalisis(self);self.pila.addWidget(self.analisis)

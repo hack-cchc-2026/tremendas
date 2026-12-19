@@ -1,6 +1,6 @@
 from PyQt6.QtCore import pyqtSignal, QSignalBlocker
 from PyQt6.QtWidgets import (QWidget,QVBoxLayout,QFormLayout,QLabel,QSpinBox,QDoubleSpinBox,
-    QLineEdit,QPushButton,QGroupBox,QScrollArea,QTableWidget,QHeaderView,QPlainTextEdit)
+    QLineEdit,QPushButton,QGroupBox,QScrollArea,QTableWidget,QHeaderView,QPlainTextEdit,QHBoxLayout)
 from comun.costos import MAX_MONTO
 
 class VistaImpacto(QWidget):
@@ -16,6 +16,8 @@ class VistaImpacto(QWidget):
         body=QWidget();scroll.setWidget(body);l=QVBoxLayout(body)
         titulo=QLabel("Impacto económico de atrasos y desperdicios");titulo.setObjectName("titulo");titulo.setWordWrap(True);l.addWidget(titulo)
         self.contexto=QLabel();self.contexto.setWordWrap(True);l.addWidget(self.contexto)
+        columnas=QHBoxLayout();columnas.setSpacing(20);l.addLayout(columnas,1)
+        izquierda=QVBoxLayout();derecha=QVBoxLayout();columnas.addLayout(izquierda,5);columnas.addLayout(derecha,6)
         grupo=QGroupBox("1 · Plazos y costos adicionales");f=QFormLayout(grupo)
         self.fuente=QLabel("Días manuales por confirmar");self.fuente.setWordWrap(True)
         cargar=QPushButton("Actualizar días desde Gantt");cargar.clicked.connect(self.solicitar_gantt.emit)
@@ -27,7 +29,7 @@ class VistaImpacto(QWidget):
           ("Mano de obra ociosa (CLP/día)",self.mano),("Equipos ociosos (CLP/día)",self.equipos),
           ("Gastos generales adicionales (CLP/día)",self.generales),("Pendiente normal, sin pérdidas futuras (CLP)",self.pendiente)):
             f.addRow(nombre,campo)
-        nota=QLabel("Los costos históricos deben estar incluidos en el gasto acumulado. Usa costos incrementales, no el costo total de la jornada.");nota.setWordWrap(True);f.addRow(nota);l.addWidget(grupo)
+        nota=QLabel("Los costos históricos deben estar incluidos en el gasto acumulado. Usa costos incrementales, no el costo total de la jornada.");nota.setWordWrap(True);f.addRow(nota);izquierda.addWidget(grupo)
         grupo=QGroupBox("2 · Desperdicio de materiales");gl=QVBoxLayout(grupo)
         self.tabla=QTableWidget(4,4);self.tabla.setHorizontalHeaderLabels(["Material / unidad","Merma real","Merma futura","Costo unidad CLP"])
         self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -42,16 +44,16 @@ class VistaImpacto(QWidget):
             nombre.textChanged.connect(self.editar)
             for c in (real,futuro,precio):c.valueChanged.connect(self.editar)
             self.filas.append((nombre,real,futuro,precio))
-        gl.addWidget(self.tabla);l.addWidget(grupo)
+        gl.addWidget(self.tabla);derecha.addWidget(grupo)
         grupo=QGroupBox("3 · Medidas preventivas (supuestos)");f=QFormLayout(grupo)
         self.evitar_atraso=self.numero(100);self.evitar_atraso.setSuffix(" %")
         self.evitar_merma=self.numero(100);self.evitar_merma.setSuffix(" %")
         self.implementar=self.numero()
         f.addRow("Reducción de costo por atraso futuro",self.evitar_atraso);f.addRow("Reducción de merma futura",self.evitar_merma)
         f.addRow("Costo de implementar medidas (CLP)",self.implementar)
-        b=QPushButton("Calcular pérdidas y costo final");b.clicked.connect(self.emitir);f.addRow(b);l.addWidget(grupo)
-        self.resultado=QPlainTextEdit();self.resultado.setReadOnly(True);self.resultado.setMinimumHeight(230);l.addWidget(self.resultado)
-        self.b_informe=QPushButton("Preparar informe económico");self.b_informe.setEnabled(False);self.b_informe.clicked.connect(self.informe.emit);l.addWidget(self.b_informe)
+        b=QPushButton("Calcular pérdidas y costo final");b.clicked.connect(self.emitir);f.addRow(b);izquierda.addWidget(grupo);izquierda.addStretch()
+        self.resultado=QPlainTextEdit();self.resultado.setReadOnly(True);self.resultado.setMinimumHeight(230);derecha.addWidget(QLabel("Resultado económico"));derecha.addWidget(self.resultado,1)
+        self.b_informe=QPushButton("Preparar informe económico");self.b_informe.setEnabled(False);self.b_informe.clicked.connect(self.informe.emit);derecha.addWidget(self.b_informe)
         self.origen="Manual"
         self.real.valueChanged.connect(self.dias_editados);self.futuro.valueChanged.connect(self.dias_editados)
         for c in (self.mano,self.equipos,self.generales,self.pendiente,self.evitar_atraso,self.evitar_merma,self.implementar):c.valueChanged.connect(self.editar)
