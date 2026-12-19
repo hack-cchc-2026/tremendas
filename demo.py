@@ -181,6 +181,8 @@ class Lanzador(QWidget):
             cliente.id=codigo
             ventana=(VENTANAS["A"](codigo,cliente,nombre_usuario=acceso.ident)
                      if codigo=="A" else VENTANAS[codigo[0]](codigo,cliente))
+            if codigo != "A":
+                ventana.mostrar_perfil(acceso.ident)
             self.clientes[codigo]=cliente
             self.ventanas[codigo]=ventana
             cliente.finished.connect(ventana.close)
@@ -222,6 +224,9 @@ def prueba(app,lanzador):
     a,b,c=[lanzador.ventanas[k] for k in ["A","B1","C"]]
     esperar(lambda:b.b_plan.isEnabled() and a.b_plan.isEnabled())
     assert a.nombre_usuario.text()==CUENTAS["A"]
+    for ident, ventana in lanzador.ventanas.items():
+        if ident != "A":
+            assert ventana.perfil_usuario.nombre.toolTip()==CUENTAS[ident], ident
     assert a.panel.cronograma.total==105
     b.avance.setValue(80)
     esperar(lambda:a.planificacion.tabla.item(0,3).text()=="80.0 %")

@@ -44,10 +44,11 @@ def crear(ident, cliente=None):
     backend.transcripcion.connect(formulario.descripcion.appendPlainText)
     if cliente is not None:
         backend.servidor=True
+        ventana.pie.setText("Asistencia: servidor  ·  Reportes: demo")
         backend.solicitar_jornada.connect(cliente.enviar)
         cliente.senal_jornada.connect(backend.recibir_jornada)
-        cliente.finished.connect(lambda: backend.aviso.emit('Sin conexión: no se puede confirmar asistencia.'))
-        backend.solicitar_jornada.emit(dict(tipo='JORNADA',accion='estado'))
+        cliente.senal_conectados.connect(backend.conectados)
+        cliente.finished.connect(backend.desconectado)
         cliente.senal_mensaje.connect(backend.mensaje)
     backend.iniciar()
     return ventana

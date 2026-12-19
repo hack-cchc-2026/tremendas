@@ -69,9 +69,11 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as s:
         print('OK informes en SQLite')
         w=e.vistas
         for tipo in ('entrada','salida'):
+            esperar(lambda:getattr(w['menu'],tipo).isEnabled())
             getattr(w['menu'],tipo).click()
+            assert e.pila.currentWidget()==w[tipo]
             w[tipo].confirmar.emit(tipo)
-            assert e.pila.currentWidget()==w['asistencia']
+            esperar(lambda:e.pila.currentWidget()==w['asistencia'])
             e.volver.click()
         w['menu'].navegar.emit('voz')
         w['voz'].accion.click()

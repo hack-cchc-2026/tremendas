@@ -44,14 +44,15 @@ def pruebas():
             rechazar(lambda:jornadas.registrar("D",msg))
             for i in range(1,4):
                 r,c=jornadas.registrar(f"E{i}",dict(accion="marcar",marca="entrada"))
-                assert r["confirmado"] and len(c)==1
+                assert r["confirmado"] and r["accion"]=="marcar" and len(c)==1
             assert c[0]["plan"]["presentes"]==3 and c[0]["version"]==4
             r,c=jornadas.registrar("E2",dict(accion="marcar",marca="salida"))
             assert c[0]["evento"] and c[0]["version"]==5
             assert c[0]["plan"]["presentes"]==2 and c[0]["plan"]["postergadas"]==3
             rechazar(lambda:jornadas.registrar("B1",msg))
             rechazar(lambda:jornadas.registrar("E2",dict(accion="marcar",marca="entrada")))
-            assert jornadas.registrar("E2",dict(accion="estado"))[0]["estado"]=="Retirado"
+            estado=jornadas.registrar("E2",dict(accion="estado"))[0]
+            assert estado["estado"]=="Retirado" and estado["accion"]=="estado"
             assert jornadas.registrar("B1",dict(accion="leer",fecha="2027-01-01"))[0]["version"]==0
             assert jornadas.registrar("B1",dict(accion="leer",fecha=fecha))[0]["version"]==5
     finally:almacen.RUTA=original

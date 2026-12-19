@@ -37,7 +37,7 @@ def registrar(autor,msg):
             fecha=hoy()
             previo=db.execute("SELECT estado,entrada,salida FROM asistencia_diaria WHERE trabajador=? AND fecha=?",(autor,fecha)).fetchone()
             if accion=="estado":
-                return dict(tipo="JORNADA",confirmado=True,fecha=fecha,estado=previo[0] if previo else "Pendiente",entrada=previo[1] if previo else None,salida=previo[2] if previo else None),[]
+                return dict(tipo="JORNADA",accion="estado",confirmado=True,fecha=fecha,estado=previo[0] if previo else "Pendiente",entrada=previo[1] if previo else None,salida=previo[2] if previo else None),[]
             tipo=msg.get("marca")
             if tipo not in ("entrada","salida"):raise ValueError("Marcación inválida.")
             if tipo=="salida" and (not previo or previo[0]!="Presente"):raise ValueError("Registra primero la entrada.")
@@ -55,7 +55,7 @@ def registrar(autor,msg):
                 db.execute("UPDATE jornadas SET personal=?,version=version+1 WHERE etapa=? AND fecha=?",(json.dumps(personal),etapa,fecha))
                 try:cambios.append(dict(leer(db,etapa,fecha),evento=True))
                 except ValueError:pass
-            return dict(tipo="JORNADA",confirmado=True,fecha=fecha,estado=estado,entrada=entrada,salida=salida),cambios
+            return dict(tipo="JORNADA",accion="marcar",confirmado=True,fecha=fecha,estado=estado,entrada=entrada,salida=salida),cambios
         if not autor.startswith("B"):raise ValueError("Operación de jornada no permitida.")
         etapa=int(autor[1:])
         fecha=msg.get("fecha",hoy())

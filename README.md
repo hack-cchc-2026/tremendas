@@ -265,3 +265,19 @@ Prueba de datos: `python pruebas/demo_escenarios.py`.
 ### Identidad visual común
 
 Todos los agentes usan Poppins y la paleta oscura de Dirección (`comun/tema_nexoobra.py`). La leyenda compartida de Gantt identifica turquesa = avance ejecutado, verde azulado = trabajo pendiente y naranja = días adicionales de atraso real o previsto (el mayor de ambos). La suma de estos días extiende la secuencia programada; no equivale a una medición de ruta crítica.
+
+### Interfaz unificada y actualización de integración
+
+El acceso normal y el lanzador de demostración muestran el nombre de usuario
+autenticado y su cargo en la cabecera de cada agente. A, B, C, D, 0 y F
+utilizan navegación lateral de escritorio; E conserva la interfaz móvil.
+La asistencia de E espera la conexión autenticada y confirma cada entrada o
+salida con el servidor antes de abrir el registro. La consulta de estado no
+equivale a una marcación. El formulario de reportes y de voz de E sigue siendo
+una demostración local, no un envío de incidentes.
+
+Verificación local: `python -m pruebas.integracion_agentes`,
+`python -m pruebas.menu_lateral`, `python -m pruebas.perfil_usuario`,
+`python demo.py --prueba`. Las pruebas de IA son simuladas; se requiere
+configuración de la API real para validar el proveedor. La gestión ambiental
+continúa pendiente de integración y revisión.

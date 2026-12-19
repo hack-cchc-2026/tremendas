@@ -49,7 +49,8 @@ class VentanaE(QWidget):
             self.pila.addWidget(vista)
         self.aviso = etiqueta("", "aviso")
         layout.addWidget(self.aviso)
-        layout.addWidget(etiqueta("DEMO LOCAL    /    Sin envío de datos", "pie"))
+        self.pie = etiqueta("DEMO LOCAL    /    Sin envío de datos", "pie")
+        layout.addWidget(self.pie)
 
     def mostrar_perfil(self, nombre):
         self.perfil_usuario.mostrar(nombre)

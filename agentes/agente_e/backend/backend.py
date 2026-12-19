@@ -29,7 +29,8 @@ class BackendE(QObject):
         self.id, self.turno = ident, inicio_turno
         self.entrada = self.salida = None
         self.servidor=False
-        self.esperando=False
+        self.conectado=False
+        self.esperando=None
         self.actual = "inicio"
         self.origen_voz = "menu"
         self.timer = QTimer(self)
@@ -52,9 +53,7 @@ class BackendE(QObject):
             self.limpiar.emit()
         elif nombre in ("menu", "asistencia"):
             self.actualizar_jornada()
-            if self.servidor and not self.esperando:
-                self.esperando=True
-                self.solicitar_jornada.emit(dict(tipo="JORNADA",accion="estado"))
+            self.consultar_estado()
         elif nombre in ("entrada", "salida"):
             self.hora.emit(nombre, datetime.now().strftime("%d/%m/%Y    ·    %H:%M"))
         self.pantalla.emit(nombre, nombre not in ("inicio", "menu"))
@@ -65,9 +64,13 @@ class BackendE(QObject):
 
     def marcar(self, tipo):
         if self.servidor:
-            if not self.esperando:
-                self.esperando=True
-                self.solicitar_jornada.emit(dict(tipo='JORNADA',accion='marcar',marca=tipo))
+            if not self.conectado:
+                self.aviso.emit("Sin conexión: no se puede confirmar asistencia.")
+            elif self.esperando:
+                self.aviso.emit("Espera la confirmación del servidor antes de marcar.")
+            else:
+                self.esperando="marcar"
+                self.solicitar_jornada.emit(dict(tipo="JORNADA",accion="marcar",marca=tipo))
             return
         ahora = datetime.now().replace(second=0, microsecond=0)
         if tipo == "entrada" and not self.entrada:
@@ -79,16 +82,45 @@ class BackendE(QObject):
         self.marcacion_confirmada.emit(tipo, ahora)
         self.navegar("asistencia")
 
+    def conectados(self, lista):
+        conectado = self.id in lista
+        if conectado and not self.conectado:
+            self.conectado = True
+            self.consultar_estado()
+        elif not conectado and self.conectado:
+            self.desconectado()
+
+    def desconectado(self):
+        self.conectado = False
+        self.esperando = None
+        self.actualizar_jornada()
+        self.aviso.emit("Sin conexión: no se puede confirmar asistencia.")
+
+    def consultar_estado(self):
+        if self.servidor and self.conectado and not self.esperando:
+            self.esperando = "estado"
+            self.actualizar_jornada()
+            self.solicitar_jornada.emit(dict(tipo="JORNADA",accion="estado"))
+
     def recibir_jornada(self,msg):
-        self.esperando=False
+        pendiente = self.esperando
+        self.esperando = None
         if "error" in msg:
-            self.aviso.emit(msg["error"]);return
-        if not msg.get("confirmado"):return
+            self.actualizar_jornada()
+            self.aviso.emit(msg["error"])
+            return
+        if not msg.get("confirmado"):
+            self.actualizar_jornada()
+            return
         self.entrada=datetime.fromisoformat(msg["entrada"]) if msg.get("entrada") else None
         self.salida=datetime.fromisoformat(msg["salida"]) if msg.get("salida") else None
-        if self.actual in ("entrada","salida"):
-            self.navegar("asistencia")
-        else:self.actualizar_jornada()
+        accion = msg.get("accion", pendiente)
+        if accion == "marcar" and self.actual in ("entrada","salida"):
+            self.actual = "asistencia"
+            self.actualizar_jornada()
+            self.pantalla.emit("asistencia", True)
+        else:
+            self.actualizar_jornada()
 
     def actualizar_jornada(self):
         estado = "Entrada pendiente"
@@ -97,8 +129,13 @@ class BackendE(QObject):
             minutos = int((self.entrada - esperado).total_seconds() // 60)
             estado = f"Entrada con {minutos} min de atraso" if minutos > 0 else "Entrada a tiempo"
         resumen = "Jornada finalizada" if self.salida else estado
+        habilitado = not self.servidor or (self.conectado and not self.esperando)
+        if self.servidor and not self.conectado:
+            resumen = "Esperando conexión"
+        elif self.servidor and self.esperando == "estado":
+            resumen = "Consultando asistencia…"
         self.jornada.emit(f"{resumen}\nInicio de turno · {self.turno:%H:%M}",
-                          not self.entrada, bool(self.entrada and not self.salida))
+                          habilitado and not self.entrada, habilitado and bool(self.entrada and not self.salida))
         entrada = self.entrada.strftime("%d/%m · %H:%M") if self.entrada else "Sin registrar"
         salida = self.salida.strftime("%d/%m · %H:%M") if self.salida else "Sin registrar"
         self.asistencia.emit(estado, f"Inicio previsto    {self.turno:%H:%M}\n\nEntrada    {entrada}\n\nSalida    {salida}")
