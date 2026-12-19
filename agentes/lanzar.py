@@ -39,6 +39,8 @@ def main():
     if ident[0] in "AB":
         ventana.plan.connect(cliente.enviar)
         cliente.senal_plan.connect(ventana.planificacion.recibir)
+    ventana.rcd.solicitar.connect(cliente.enviar)
+    cliente.senal_rcd.connect(ventana.rcd.recibir)
     cliente.start()
     ventana.show()
     resultado = app.exec()
@@ -49,3 +51,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

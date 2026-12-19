@@ -7,7 +7,7 @@ import time
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from servidor import plan
+from servidor import plan, rcd
 from servidor.almacen import informes
 import comun.protocolo as proto
 from comun.parametros import HOST, PUERTO
@@ -140,6 +140,14 @@ class Manejador(threading.Thread):
                 msg = proto.recibir(self.sock)
                 if msg.get("tipo") == "PLAN":
                     self.bus.gestionar_plan(ident, conex, msg)
+                elif msg.get("tipo") == "RCD":
+                    try:
+                        respuesta = rcd.gestionar(ident, msg)
+                    except ValueError as error:
+                        respuesta = {"tipo": "RCD", "error": str(error)}
+                    except (sqlite3.Error, TypeError, OverflowError):
+                        respuesta = {"tipo": "RCD", "error": "No se pudo actualizar el registro."}
+                    conex.enviar(respuesta)
                 elif msg.get("tipo") in ("GUARDAR_INFORME", "LISTAR_INFORMES"):
                     try:
                         respuesta = informes(ident, msg)
@@ -176,3 +184,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
