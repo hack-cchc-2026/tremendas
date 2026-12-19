@@ -1,4 +1,5 @@
 from PyQt6.QtCore import Qt
+from comun.tema_nexoobra import cargar_fuentes
 from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout
 
 
@@ -22,38 +23,40 @@ def tarjeta(margen=20):
 
 
 ESTILO = """
-QWidget {font: 10pt 'Segoe UI'; color:#102e43; background:#eaf2f5}
+QWidget {font: 10pt 'Poppins'; color:#F5F7FA; background:#101216}
 QLabel {background:transparent}
-QFrame#cabecera {background:white; border-bottom:1px solid #d3e0e7}
-QLabel#avatar {background:#087e79; color:white; font-size:17pt; font-weight:bold; border-radius:20px}
+QFrame#cabecera {background:#171D24; border-bottom:1px solid #46505A}
+QLabel#avatar {background:#33E2CA; color:#071B29; font-size:16pt; font-weight:bold; border-radius:20px}
 QLabel#perfil {font-weight:bold; font-size:11pt}
-QLabel#subperfil {color:#60727f; font-size:10pt}
-QFrame#menu {background:#102e43}
-QLabel#tituloMenu {color:white; font-size:15pt; font-weight:bold}
-QPushButton#menuBoton {background:#f9fbfc; color:#102e43; border:1px solid #c8d8df;
-    border-radius:8px; padding:9px 12px; text-align:left; font-size:11pt; font-weight:bold}
-QPushButton#menuBoton:hover {background:#d8eeeb}
-QPushButton#menuBoton[activo="true"] {background:#087e79; color:white; border-color:#087e79}
-QPushButton#menuBoton:disabled {background:#365363; color:#adbdc6; border-color:#365363}
-QLabel#titulo {font-size:27pt; font-weight:bold; color:#102e43}
-QLabel#subtitulo {font-size:11pt; color:#60727f}
-QLabel#tituloTarjeta {font-size:17pt; font-weight:bold}
-QFrame#tarjeta {background:#fff; border:1px solid #cbdbe3; border-radius:12px}
-QFrame#informeFondo {background:#edf3f5; border-radius:9px}
-QLabel#informe {font-size:13pt; color:#475c69; font-weight:bold}
-QLabel#pista {color:#647985; font-size:10pt}
-QLabel#campo {font-weight:bold; color:#304d5e}
-QLabel#aviso {background:#fff0d6; color:#785018; padding:9px; border-radius:8px}
-QComboBox,QLineEdit,QPlainTextEdit,QTextEdit {background:white; color:#102e43;
-    border:1px solid #c4d4dc; border-radius:7px; padding:9px}
-QComboBox:focus,QLineEdit:focus,QPlainTextEdit:focus {border:1px solid #087e79}
-QPushButton {background:#087e79; color:white; border:0; padding:10px 14px;
-    border-radius:7px; font-weight:bold}
-QPushButton:hover {background:#096963}
-QPushButton:disabled {background:#93a8ad; color:white}
-QHeaderView::section {background:#e7eef1; color:#173449; padding:8px;
-    border:0; border-bottom:1px solid #c5d4dc; font-weight:bold}
-QTableWidget {background:#fff; gridline-color:#dce5e9; border:1px solid #c5d4dc;
-    selection-background-color:#087e79; selection-color:white}
-QScrollArea {background:transparent; border:none}
+QLabel#subperfil {color:#C5CED8; font-size:10pt}
+QFrame#menu {background:#171D24}
+QWidget#marcaContenedor {background:transparent}
+QLabel#marcaNexo {font-size:24pt; font-weight:bold; color:#F5F7FA}
+QLabel#tituloMenu {color:#F5F7FA; font-size:14pt; font-weight:bold}
+QPushButton#menuBoton {background:#242A31; color:#F5F7FA; border:1px solid #46505A;
+    border-radius:8px; padding:9px 12px; text-align:left; font-size:10pt; font-weight:400}
+QPushButton#menuBoton:hover {background:#34434E; border-color:#55A9FF}
+QPushButton#menuBoton[activo="true"] {background:#33E2CA; color:#071B29; border-color:#33E2CA}
+QPushButton#menuBoton:disabled {background:#20262D; color:#8C97A3; border-color:#39424B}
+QLabel#titulo {font-size:23pt; font-weight:bold;color:#F5F7FA}
+QLabel#subtitulo,QLabel#pista {font-size:9pt;color:#C5CED8}
+QLabel#tituloTarjeta {font-size:15pt; font-weight:bold}
+QFrame#tarjeta {background:#1B222A; border:1px solid #46505A; border-radius:12px}
+QFrame#tarjeta QWidget {background:transparent}
+QFrame#informeFondo {background:#242A31; border:1px solid #46505A; border-radius:9px}
+QLabel#informe {font-size:12pt;color:#F5F7FA}
+QLabel#campo {font-weight:bold;color:#C5CED8}
+QLabel#aviso {background:#4E331B;color:#FFD9A4;padding:9px;border-radius:8px}
+QComboBox,QLineEdit,QPlainTextEdit,QTextEdit {background:#242A31;color:#F5F7FA;
+    border:1px solid #596675;border-radius:7px;padding:9px}
+QComboBox QAbstractItemView {background:#242A31;color:#F5F7FA;selection-background-color:#33E2CA;selection-color:#071B29}
+QComboBox:focus,QLineEdit:focus,QPlainTextEdit:focus {border:1px solid #33E2CA}
+QPushButton {background:#33E2CA;color:#071B29;border:0;padding:10px 14px;border-radius:7px;font-weight:400}
+QPushButton:hover {background:#55A9FF}
+QPushButton:disabled {background:#39424B;color:#A1ABB5}
+QHeaderView::section {background:#242A31;color:#F5F7FA;padding:8px;border:0;border-bottom:1px solid #46505A;font-weight:bold}
+QTableWidget {background:#171D24;gridline-color:#46505A;border:1px solid #46505A;
+    selection-background-color:#33E2CA;selection-color:#071B29}
+QScrollArea {background:transparent;border:none}
+QToolTip {background:#242A31;color:#F5F7FA;border:1px solid #46505A}
 """

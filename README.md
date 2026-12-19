@@ -110,3 +110,26 @@ de sesión se conserva internamente, sin panel visible.
 No se altera el protocolo, el servidor ni el código de los demás agentes.
 
 Prueba focalizada: `QT_QPA_PLATFORM=offscreen python pruebas/test_agente_a.py`.
+
+## Actualización de identidad visual y demostración
+
+Sobre main `497a65e` (selección de obras, supervisión e inicio de sesión actualizado), se conserva la autenticación existente y
+los agentes F y 0, así como la selección de obras. La demo local inicia el servidor real y ofrece cinco áreas
+principales sin prefijos técnicos, con submenús de planificación y trabajadores.
+F y 0 están disponibles como accesos secundarios independientes. Los identificadores
+del protocolo no cambian; las cuentas ficticias solo se crean en una base demo nueva.
+
+- Selector y agente A: modo oscuro, Poppins incluida con licencia OFL,
+  iconografía vectorial, azul luminoso y turquesa. El resumen pone los informes
+  a la derecha de la carta Gantt y mantiene los colores de atrasos.
+- El nombre de usuario autenticado llega a A desde el punto de entrada y se
+  presenta mediante una señal del backend A. El protocolo actual no entrega
+  el nombre personal completo; se usa el usuario validado, no una identidad inventada.
+- B, C, D, E, F, 0 y el nuevo inicio de sesión conservan su código/estética de main. Las vistas ambientales
+  y trabajadores de A siguen pendientes de datos e integración; la rama ambiental
+  anterior no se fusiona automáticamente.
+- Demo Windows: extraer todos los archivos y ejecutar `Abrir_NexoObra.bat`.
+  Se requiere Python 3.10+ e Internet para instalar PyQt6 por primera vez.
+  Las cuentas demo son ficticias y no se deben utilizar en producción.
+- Pruebas: `python demo.py --prueba`, `python pruebas/test_agente_a.py`,
+  `python pruebas/acceso.py`, `python pruebas/integracion_agentes.py`.

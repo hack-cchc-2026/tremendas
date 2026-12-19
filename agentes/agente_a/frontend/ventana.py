@@ -1,13 +1,13 @@
-from pathlib import Path
 from PyQt6.QtWidgets import QComboBox, QInputDialog
 
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QSize
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                              QStackedWidget, QVBoxLayout, QWidget)
 
 from comun.parametros import SEGUNDOS_ALERTA
 from .estilo import ESTILO, etiqueta
+from comun.tema_nexoobra import cargar_fuentes, marca, icono, AZUL, TURQUESA
 from .ventanas.resumen import ResumenObra
 from .ventanas.planificacion import CartaGanttObra
 from .ventanas.area import VistaArea, VistaPendiente, VistaPlanificacion
@@ -24,6 +24,7 @@ class VentanaA(QWidget):
         super().__init__()
         self.id = ident
         self.setWindowTitle("NexoObra | Dirección de obra")
+        cargar_fuentes()
         self.setStyleSheet(ESTILO)
         pantalla = self.screen().availableGeometry()
         self.resize(min(1350,pantalla.width()-32),min(850,pantalla.height()-64))
@@ -32,60 +33,34 @@ class VentanaA(QWidget):
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0,0,0,0)
         raiz.setSpacing(0)
-        cabecera = QFrame()
-        cabecera.setObjectName("cabecera")
-        cabecera.setFixedHeight(72)
-        header = QHBoxLayout(cabecera)
-        header.setContentsMargins(24,10,24,10)
-        logo = QLabel()
-        pix = QPixmap(str(Path(__file__).with_name("nexoobra-horizontal.png")))
-        if pix.isNull():
-            logo.setText("NexoObra")
-        else:
-            logo.setPixmap(pix.scaledToWidth(232,Qt.TransformationMode.SmoothTransformation))
-            logo.setAccessibleName("NexoObra")
-        header.addWidget(logo)
-        header.addStretch()
-        self.obras = QComboBox()
-        self.obras.setMinimumWidth(205)
-        self.obras.setAccessibleName("Obra actual")
-        self.obras.activated.connect(lambda _: self.seleccion.emit(self.obras.currentData()))
-        header.addWidget(self.obras)
-        self.crear_obra = QPushButton("+ Nueva obra")
-        self.crear_obra.clicked.connect(self.pedir_nombre)
-        header.addWidget(self.crear_obra)
-        header.addSpacing(18)
-        avatar = etiqueta(ident,"avatar",Qt.AlignmentFlag.AlignCenter)
-        avatar.setFixedSize(40,40)
-        header.addWidget(avatar)
-        perfil = QVBoxLayout()
-        perfil.setSpacing(2)
-        perfil.addWidget(etiqueta("Administrador general","perfil"))
-        perfil.addWidget(etiqueta(f"Agente {ident}","subperfil"))
-        header.addLayout(perfil)
-        raiz.addWidget(cabecera)
-
         cuerpo = QHBoxLayout()
         cuerpo.setSpacing(0)
         raiz.addLayout(cuerpo,1)
         menu = QFrame()
         menu.setObjectName("menu")
-        menu.setFixedWidth(265)
+        menu.setFixedWidth(272)
         ml = QVBoxLayout(menu)
         ml.setContentsMargins(16,22,16,22)
         ml.setSpacing(10)
+        ml.addWidget(marca())
+        ml.addSpacing(20)
         ml.addWidget(etiqueta("Dirección de obra","tituloMenu"))
         ml.addSpacing(10)
         cuerpo.addWidget(menu)
         self.botones = {}
-        opciones = (("panel","⌂   Resumen"),("planificacion","▤   Carta Gantt y etapas"),
-                    ("ambiental","♧   Gestión ambiental · RCD"),("area_plan","▦   Planificación"),
-                    ("costos","◉   Costos"),("prevencion","◇   Prevención"),
-                    ("trabajadores","♙   Trabajadores"),("directiva","➤   Enviar directiva"))
-        for nombre,texto in opciones:
+        opciones = (("panel","Resumen","inicio"),("planificacion","Carta Gantt y etapas","gantt"),
+                    ("ambiental","Gestión ambiental · RCD","ambiental"),("area_plan","Planificación","plan"),
+                    ("costos","Costos","costos"),("prevencion","Prevención","prevencion"),
+                    ("trabajadores","Trabajadores","personas"),("directiva","Enviar directiva","enviar"))
+        self.iconos = {}
+        for indice,(nombre,texto,tipo) in enumerate(opciones):
             boton = QPushButton(texto)
             boton.setObjectName("menuBoton")
-            boton.setMinimumHeight(42)
+            boton.setMinimumHeight(44)
+            color = TURQUESA if indice % 2 == 0 else AZUL
+            self.iconos[nombre] = (tipo,color)
+            boton.setIcon(icono(tipo,color))
+            boton.setIconSize(QSize(23,23))
             boton.clicked.connect(lambda _, n=nombre: self.solicitar_vista.emit(n))
             ml.addWidget(boton)
             self.botones[nombre] = boton
@@ -96,6 +71,34 @@ class VentanaA(QWidget):
         cl.setContentsMargins(24,22,24,18)
         cl.setSpacing(10)
         cuerpo.addWidget(contenido,1)
+        cabecera = QFrame()
+        cabecera.setObjectName("cabecera")
+        header = QHBoxLayout(cabecera)
+        header.setContentsMargins(12,10,12,10)
+        self.titulo_pagina = etiqueta("Dirección de obra","titulo")
+        header.addWidget(self.titulo_pagina)
+        header.addStretch()
+        self.avatar = etiqueta("—","avatar",Qt.AlignmentFlag.AlignCenter)
+        self.avatar.setFixedSize(40,40)
+        header.addWidget(self.avatar)
+        perfil = QVBoxLayout()
+        perfil.setSpacing(2)
+        perfil.addWidget(etiqueta("Administrador general","perfil"))
+        self.nombre_usuario = etiqueta("Nombre no disponible","subperfil")
+        perfil.addWidget(self.nombre_usuario)
+        header.addLayout(perfil)
+        cl.addWidget(cabecera)
+        fila_obra = QHBoxLayout()
+        fila_obra.addWidget(etiqueta("Obra actual","campo"))
+        self.obras = QComboBox()
+        self.obras.setMinimumWidth(180)
+        self.obras.setAccessibleName("Obra actual")
+        self.obras.activated.connect(lambda _: self.seleccion.emit(self.obras.currentData()))
+        fila_obra.addWidget(self.obras,1)
+        self.crear_obra = QPushButton("+ Nueva obra")
+        self.crear_obra.clicked.connect(self.pedir_nombre)
+        fila_obra.addWidget(self.crear_obra)
+        cl.addLayout(fila_obra)
         self.pila = QStackedWidget()
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -132,11 +135,17 @@ class VentanaA(QWidget):
         self.b_enviar = self.vistas["directiva"].boton
         self.mostrar_vista("panel")
 
+    def mostrar_perfil(self,nombre):
+        self.nombre_usuario.setText(nombre or "Nombre no disponible")
+        self.avatar.setText(nombre[0].upper() if nombre else "—")
+
     def mostrar_vista(self,nombre):
         self.pila.setCurrentWidget(self.vistas[nombre])
         self.texto_alerta.hide()
         for pagina, boton in self.botones.items():
             boton.setProperty("activo",pagina==nombre)
+            tipo,color=self.iconos[pagina]
+            boton.setIcon(icono(tipo,"#071B29" if pagina==nombre else color))
             boton.style().unpolish(boton)
             boton.style().polish(boton)
 
