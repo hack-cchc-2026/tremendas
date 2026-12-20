@@ -1,0 +1,256 @@
+{% extends "base.html" %}{% block body %}
+{% if not export %}
+<div class="row"><div><a href="/">← Mis proyectos</a><h1>{{work.name}}</h1></div>
+<form class="inline"><label>Mes de gestión<input type="month" name="m" value="{{m}}" required onchange="this.form.submit()"></label></form></div>
+{% endif %}
+<section data-page="inicio">{% include 'inteligencia.html' %}</section>
+<section data-page="diagnostico" hidden>
+{% include 'filtro.html' %}
+</section>
+{% if work.scale==scales[0] %}
+<section data-page="normativa" hidden>
+<div class="row"><h2>Normativa ambiental</h2><a class="link" href="#documentos">Subir respaldo</a></div>
+<p>Permisos y registros de {{m}}. Confirma cuáles corresponden a la obra. Un archivo adjunto no acredita por sí solo el cumplimiento.</p>
+<article><h3>Permisos y registros sectoriales</h3>
+{% for k in ['0-0','0-1','0-4','0-2','0-3'] %}
+<div class="next"><h3>{{labels[k].split(' · ')[-1]}}</h3><a href="#documentos">{{status(k)}} →</a>
+{% for x in files if k in x.links %}<p>{{x.filename}}{% if x.meta.vence %} · Vencimiento registrado · {{x.meta.vence}}{% endif %}</p>{% endfor %}</div>
+{% endfor %}</article>
+<h3>Normas de referencia</h3>
+{% for n in normas %}<article><h3><a href="{{n.url}}" target="_blank" rel="noopener">{{n.nombre}} ↗</a></h3><p>{{n.condicion}}</p><p><b>Qué revisar</b> · {{n.medida}}</p></article>{% endfor %}
+</section>
+{% endif %}
+<section data-page="informes" hidden><h2>Informes · {{m}}</h2>
+<article><h3>Informe ambiental mensual</h3><p>El PDF y la carpeta incluyen todos los registros del mes, independientemente del filtro de diagnóstico.</p><br>
+<div class="row"><a class="link" href="?m={{m}}&pdf=1" target="_blank">Ver PDF e imprimir</a><a href="?m={{m}}&pdf=descargar">Descargar PDF</a><a href="?m={{m}}&zip=1">Carpeta ZIP</a></div></article>
+<p>{{work.place}} · {{work.scale}} · {{'Permisos y normativa ambiental' if work.scale==scales[0] else (work.rca or 'Seguimiento ambiental')}}</p>
+<h3>Informe ambiental mensual · {{m}} · Borrador</h3>
+<article><h3>{{'Seguimiento RCA y antecedentes DIA' if work.scale!=scales[0] else 'Seguimiento de permisos y normativa ambiental'}} · {{m}}</h3>
+<p>{{captures|rejectattr('state','equalto','Prueba')|list|length}} fotos de terreno · {{captures|selectattr('state','equalto','Revisado en oficina')|list|length}} revisadas en oficina · {{captures|selectattr('state','equalto','Prueba')|list|length}} de prueba.</p>
+<p>Resumen preliminar. Revisa las obligaciones específicas de la obra. Las cantidades provienen de movimientos registrados, nunca de una estimación visual.</p>
+{% for c in captures if c.state!='Prueba' %}<p><a href="/bandeja/{{work.id}}#f{{c.fid}}">#{{c.fid}} · {{c.worker}}</a> · {{c.state}} · {{c.cover}} · {{c.material}} · {{c.plate or 'Sin patente legible'}}</p>{% endfor %}
+</article>
+<p>{{profile.company or 'EcoFaena'}} · {{profile.person or session.mail}} · {{profile.position or 'Prevencionista'}}</p>
+{% if demo_matrix %}<div class="notice">Matriz de referencia del Proyecto A. Verifica aplicabilidad y periodicidad con la RCA de esta obra. El resumen original indica «PAS 1420» en el original y requiere revisión.</div>{% endif %}
+{% set ns=namespace(n=0,a=0,g=0) %}
+{% for r in rows %}{% for t in r['items'] %}{% set s=status(r.id|string ~ '-' ~ loop.index0) %}
+{% set ns.n=ns.n+1 %}{% set ns.a=ns.a+(s=='Adjunto') %}{% set ns.g=ns.g+(s=='Falta GPS') %}{% endfor %}{% endfor %}
+<article><div class="row">
+<div><div class="tag">Respaldos adjuntos</div><div class="stat">{{ns.a}} / {{ns.n}}</div></div>
+<div><div class="tag">Sin clasificar o revisar</div><div class="stat">{{files|rejectattr('confirmed')|list|length}}</div></div>
+<div><div class="tag">Falta GPS</div><div class="stat">{{ns.g}}</div></div></div>
+<p>Quedan {{ns.n-ns.a-ns.g}} indicaciones sin respaldo asignado. El recuento incluye permisos sectoriales. Adjuntar un archivo no acredita cumplimiento.</p></article>
+{% if not export %}
+</section><section data-page="documentos" id="documents" hidden>
+<form method="post" enctype="multipart/form-data" id="uploads">{{token()}}
+<input type="hidden" name="action" value="upload">
+<h2>Subir documentos o imágenes</h2>
+<p>El asistente local sugiere una categoría por foto y busca coordenadas y fecha en el original. Confirma cada propuesta o corrígela.</p>
+<input type="file" name="files" required multiple>
+<small>Selecciona varios archivos. Se guardan uno por uno. El ZIP incluye los originales y su ubicación. Los formatos sin lector se conservan para revisión manual.</small>
+<progress max="1" value="0" hidden style="width:100%;accent-color:#27783d"></progress>
+<div aria-live="polite" id="progress"></div><div id="errors"></div>
+<button>Analizar y guardar en {{m}}</button></form>
+<script>
+const up=document.getElementById('uploads'),send=up.querySelector('button'),input=up.elements.files
+let queue=[]
+input.onchange=()=>{queue=[...input.files];send.textContent='Subir '+queue.length+' archivos'}
+up.onsubmit=async event=>{
+ event.preventDefault()
+ if(!queue.length)queue=[...input.files]
+ const bar=up.querySelector('progress'),msg=document.getElementById('progress'),errors=document.getElementById('errors')
+ const retry=[]
+ errors.replaceChildren()
+ send.disabled=input.disabled=true
+ bar.hidden=false;bar.max=queue.length;bar.value=0
+ for(const file of queue){
+  msg.textContent=(bar.value+1)+' de '+queue.length+' · '+file.name
+  const fd=new FormData(up);fd.set('files',file)
+  try{
+   const resp=await fetch(location.pathname+location.search,{method:'POST',body:fd,headers:{'X-EcoFaena':'queue'}})
+   const body=await resp.json()
+   if(!resp.ok||!body.saved)throw Error(body.error||'No se guardó.')
+  }catch(err){
+   retry.push(file)
+   const p=document.createElement('p');p.textContent=file.name+' · '+err.message;errors.append(p)
+  }
+  bar.value++
+ }
+ if(!retry.length){location.replace(location.pathname+location.search+'#diagnostico');location.reload();return}
+ msg.textContent=(queue.length-retry.length)+' guardados. '+retry.length+' pendientes.'
+ queue=retry;send.disabled=input.disabled=false;send.textContent='Reintentar solo los pendientes'
+ const link=document.createElement('a');link.href=location.pathname+location.search+'#archivos';link.textContent='Ver archivos guardados';link.onclick=()=>location.reload();errors.append(link)
+}
+</script>
+{% endif %}
+<a href="#diagnostico">Ver diagnóstico automático de los archivos ↑</a><h2 id="archivos">Documentos del mes</h2>
+{% if files and not export %}<form class="inline" method="post">{{token()}}<button name="analyze" value="all">Consultar a la IA por cada archivo</button></form>{% endif %}
+<p>Elige un respaldo para comparar su contenido. Las palabras clave orientan la revisión. Verifica la obra, la fecha, el emisor y la vigencia en el original.</p>
+<div class="grid">{% for x in files if not x.field %}
+{% set path=('respaldos/' ~ x.id ~ '-' ~ x.filename) if export else '/archivo/' ~ x.id %}
+<article id="archivo-{{x.id}}">
+{% if x.filename.lower().endswith(('.png','.jpeg','.jpg','.webp','.bmp','.gif')) %}<img loading="lazy" src="{{path}}" alt="Evidencia {{x.id}}"><small>GPS · {{x.gps or 'Sin coordenadas'}} · {{x.taken or 'Sin fecha EXIF'}}</small>
+{% if x.taken and x.taken[:7].replace(':','-')!=m %}<div class="notice">Fecha de captura fuera del período</div>{% endif %}{% endif %}
+<a href="{{path}}">#{{x.id}} · {{x.filename}}</a>
+{% if x.capture %}{% set c=x.capture %}
+<h3>{{c.worker}} · {{c.state}}</h3><p>{{c.message}}</p><small>{{c.origin}} · Recibida {{c.uploaded}}</small>
+<p>{{c.cover}} · {{c.material}} · {{c.plate or 'Sin patente legible'}} · {{c.correction}}</p>
+{% if not export and c.state not in ('Prueba','Pendiente') %}
+<details><summary>Revisar camión y carga</summary><form method="post">{{token()}}<input type="hidden" name="id" value="{{x.id}}">
+<label>Estado de la cubierta<select name="cover">{% for t in covers %}<option {{'selected' if t==c.cover}}>{{t}}</option>{% endfor %}</select></label>
+<label>Material<select name="material">{% for t in materials %}<option {{'selected' if t==c.material}}>{{t}}</option>{% endfor %}</select></label>
+<label>Patente<input name="plate" value="{{c.plate}}" maxlength="12"></label>
+<label>Resultado de la revisión<input name="correction" required value="{{c.correction}}"></label><button name="action" value="truck">Guardar revisión</button></form></details>
+{% endif %}{% endif %}
+<a href="#diag-{{x.id}}">Ver diagnóstico ambiental y referencias →</a>
+{% set a=x.analysis %}
+<details {{'open' if export or x.opinion}}><summary>Informe individual · {{a.title}}</summary>
+<p><b>Estado del respaldo</b> · {{'Requiere revisión' if a.issues or x.warning else 'Adjunto confirmado por el usuario'}}</p>
+{% if x.matches %}<p>Coincidencias documentales · {% for key in x.matches %}{{labels[key]}}{{' / ' if not loop.last}}{% endfor %}</p>{% endif %}
+{% if x.warning %}<p>{{x.warning}} Revisa el original.</p>{% endif %}
+{% if a.found %}<p>Indicios encontrados · {{a.found|join(', ')}}</p>{% endif %}
+{% if a.missing %}<p>Falta contrastar · {{a.missing|join(', ')}}</p>{% endif %}
+{% for issue in a.issues %}<p>• {{issue}}</p>{% endfor %}
+<p><b>Referencia a verificar</b> · {% if a.url %}<a href="{{a.url}}" target="_blank" rel="noopener">{{a.ref}}</a>{% else %}{{a.ref}}{% endif %}</p>
+<p><b>Siguiente paso</b> · {{a.action}}</p>
+{% if x.opinion is mapping %}<div class="notice"><b>IA · pregunta de apoyo sobre el extracto o la descripción visual</b><p>{{x.opinion.evidencia}}</p>{{x.opinion.pregunta}}</div>
+{% elif x.opinion=='pending' %}<p>En cola de análisis local. Actualiza la vista para ver el resultado.</p>
+{% elif x.opinion=='offline' %}<p>No se pudo completar la consulta local.</p>{% endif %}
+{% if not export %}<a href="{{url_for('workspace',section='tareas',p=work.id,title='Revisar #'+x.id|string+' · '+x.filename)}}">Crear tarea de revisión</a>
+{% if not x.warning and x.opinion!='pending' and x.signal!='pending' %}<form method="post">{{token()}}<button name="analyze" value="{{x.id}}" class="secondary">Analizar solo este archivo con IA</button></form>{% endif %}{% endif %}
+</details>
+{% if x.signal %}<p>{{{'cover':'Posible camión con carga descubierta','roof':'Posibles tambores a la intemperie','pending':'Analizando condiciones visibles…','none':'El modelo no señaló las dos condiciones evaluadas','offline':'Modelo visual no disponible','blank':'Imagen sin detalle suficiente','unclear':'No se pudo interpretar la imagen'}.get(x.signal)}} · {{x.decision}}</p>{% endif %}
+{% for issue in x.issues %}<div class="notice">{{issue}}</div>{% endfor %}
+{% if x.meta %}<p>{% for k,v in x.meta.items() if v %}{{fields[k]}} · {{v}}<br>{% endfor %}</p>{% endif %}
+{% if not export %}
+<details><summary>Revisar o corregir datos</summary>
+<form method="post">{{token()}}<input type="hidden" name="id" value="{{x.id}}">
+{% if x.filename.lower().endswith(('.jpg','.jpeg','.webp','.png','.bmp','.gif','.tiff','.tif')) %}
+<label>Resultado de la inspección visual<select name="decision">{% for v in ['Sin revisar','Observado','Descartado'] %}<option {{'selected' if x.decision==v}}>{{v}}</option>{% endfor %}</select></label>
+<button class="secondary" name="action" value="rescan">Volver a analizar la foto</button>
+{% endif %}
+{% for k,label in fields.items() %}<label>{{label}}<input type="{{'date' if k in ('vence','fecha') else 'text'}}" name="{{k}}" value="{{x.meta.get(k,'')}}" maxlength="500"></label>{% endfor %}
+<button name="action" value="correct">Guardar cambios de la ficha</button></form></details>
+{% endif %}
+<h3>{{labels[x.tag] if x.confirmed else 'Pendiente de revisión'}}</h3>
+{% if x.suggestion=='processing' %}<small>Analizando en segundo plano…</small>{% if not export %}<a href="#archivos" onclick="location.reload()">Actualizar sugerencias</a>{% endif %}
+{% elif x.suggestion=='offline' %}<small>Visión local no disponible · Clasifica manualmente.</small>
+{% elif x.suggestion %}<small>Sugerencia visual · {{labels[x.suggestion]}}</small>{% endif %}
+{% if not export %}<form method="post">{{token()}}<input type="hidden" name="id" value="{{x.id}}">
+{% if x.matches %}<details><summary>Posibles respaldos según el texto ({{x.matches|length}})</summary>{% for k in x.matches %}<p>• {{labels[k]}}</p>{% endfor %}</details>{% endif %}
+<select name="tag" required aria-label="Clasificar evidencia"><option value="">Selecciona el respaldo</option>{% for key,label in labels.items() %}<option value="{{key}}" {{'selected' if key==x.tag}}>{{'✓ ' if key in x.matches}}{{label}}</option>{% endfor %}</select>
+<div aria-live="polite" class="comparison"></div>
+<label hidden>Justificación de revisión manual<input name="reason" minlength="8" maxlength="500" placeholder="¿Qué verificaste en el original?"></label>
+<script type="application/json">{{x.checks|tojson}}</script>
+<button name="action" value="review">Confirmar clasificación</button></form>{% endif %}
+{% if x.tag in x.checks and (export or x.confirmed) %}
+{% set result=x.checks[x.tag] %}
+<p><b>{{result.state}}</b> · {{labels[x.tag]}}</p>
+{% if result.found %}<p>Términos encontrados · {{result.found|join(', ')}}</p>{% endif %}
+{% if result.missing %}<p>Faltan términos como {{result.missing|join(', ')}}</p>{% endif %}
+{% if x.reason %}<p>Revisión manual · {{x.reason}}</p>{% endif %}
+{% endif %}
+</article>{% else %}<p>Sin archivos en este período.</p>{% endfor %}</div>
+</section><section data-page="residuos" hidden>
+<h2 id="residuos">Residuos y traslados</h2>
+<article><h3>Base SINADER · RETC</h3><p>Borrador de despachos · {{base|length-1}} registros. Excluye posibles residuos peligrosos. Los m³ requieren pesaje. Comprueba el régimen aplicable y contrasta con los comprobantes antes de declarar.</p>
+{% for line in base[1:] %}<p>{{line[3]}} · {{line[4]}} · {{line[11]}} · {{line[8] or 'Sin peso en'}} t · {{line[-1]}}</p>{% endfor %}</article>
+<p>Cantidades declaradas por etapa. No sumes las etapas entre sí. La recepción no verifica la autorización del destino.</p>
+<article style="overflow:auto"><table><tr><th>Residuo</th><th>Generado</th><th>Despachado</th><th>Recibido</th></tr>
+{% for (kind,unit),group in totals.items() %}<tr><td>{{kind}} · {{unit}}</td>{% for s in ['Generado','Despachado','Recibido'] %}<td>{{group.get(s,'—')}}</td>{% endfor %}</tr>{% else %}<tr><td>Sin movimientos</td></tr>{% endfor %}</table>
+{% for v in moves %}<h3>{{v.day}} · {{v.kind}} · {{v.stage}} · {{v.qty}} {{v.unit}}</h3>
+{% if v.dest %}<p>{{v.carrier}} → {{v.dest}} · Autorización sin verificar</p>{% endif %}
+{{v.note}} {% if v.proof %}· Comprobante #{{v.proof}}{% endif %}
+{% if not export %}<button type="button" class="secondary" data-move='{{dict(v)|tojson}}'>Editar movimiento</button>{% endif %}
+{% endfor %}</article>
+{% if not export %}
+<details id="editor"><summary>+ Registrar o editar un movimiento</summary>
+<form method="post" id="movimiento">{{token()}}<h3>Registrar movimiento</h3>
+<input type="hidden" name="movement">
+<label>Completar desde un respaldo<select id="prefill"><option value="">Selecciona un archivo</option>
+{% for x in files if x.meta %}<option data-fields='{{x.meta|tojson}}' value="{{x.id}}">{{x.filename}}</option>{% endfor %}</select></label>
+<div class="grid">
+<label>Fecha<input type="date" name="day" required value="{{today if today.startswith(m) else m+'-01'}}" min="{{m}}-01" oninput="this.setCustomValidity(this.value.startsWith('{{m}}')?'':'Selecciona una fecha del informe')"></label>
+<label>Residuo<select name="kind">{% for k in waste %}<option>{{k}}</option>{% endfor %}</select></label>
+<label>Etapa<select name="stage"><option>Generado</option><option>Despachado</option><option>Recibido</option></select></label>
+<label>Cantidad<input type="number" name="qty" min="0.001" step="0.001" required></label>
+<label>Unidad<select name="unit"><option>m³</option><option>kg</option><option>t</option></select></label>
+<label>Transportista<input name="carrier"></label>
+<label>Instalación de destino<input name="dest"></label>
+<label>Comprobante de recepción<select name="proof"><option value="">Sin vincular</option>{% for x in files if x.confirmed and x.tag=='Comprobante de recepción' %}<option value="{{x.id}}">#{{x.id}} {{x.filename}}</option>{% endfor %}</select></label></div>
+<label>Referencia del viaje, autorización o guía<input name="note"></label>
+<div class="grid"><label>Código LER a verificar<input name="ler" pattern="[0-9]{6}" placeholder="6 dígitos"></label>
+<label>Tratamiento en destino<input name="treatment"></label><label>Patente del camión<input name="truck" list="plates"><datalist id="plates">{% for c in captures if c.plate %}<option value="{{c.plate}}">Foto #{{c.fid}} · {{c.state}}</option>{% endfor %}</datalist></label>
+<label>Peso documentado en toneladas si declaraste m³<input name="weight" type="number" min="0.000001" step="0.000001"></label></div>
+<button name="action" value="move">Guardar movimiento</button><button type="reset" class="secondary">Limpiar y registrar otro</button></form></details>
+<script>
+const mov=document.getElementById('movimiento')
+mov.onreset=()=>{mov.querySelector('h3').textContent='Registrar movimiento';mov.elements.movement.value=''}
+for(const btn of document.querySelectorAll('[data-move]'))btn.onclick=()=>{
+ const data=JSON.parse(btn.dataset.move)
+ const extra={{extra|tojson}}
+ Object.assign(data,extra[data.id]||{})
+ document.getElementById('editor').open=true
+ mov.reset()
+ for(const [k,v] of Object.entries(data))if(mov.elements.namedItem(k))mov.elements.namedItem(k).value=v??''
+ mov.elements.movement.value=data.id
+ mov.querySelector('h3').textContent='Editar movimiento del '+data.day
+ mov.scrollIntoView()
+}
+document.getElementById('prefill').onchange=function(){
+ if(!this.value)return
+ const d=JSON.parse(this.selectedOptions[0].dataset.fields)
+ for(const key of ['carrier','dest'])if(d[key])mov.elements[key].value=d[key]
+ if(d.fecha?.startsWith('{{m}}'))mov.elements.day.value=d.fecha
+ const q=d.cantidad?.match(/^([\d.,]+)\s*(kg|m3|m³|t)/i)
+ if(q){mov.elements.qty.value=q[1].replace(',','.');mov.elements.unit.value=q[2].toLowerCase().replace('3','³')}
+ mov.elements.note.value='Respaldo #'+this.value+' '+(d.folio||'')
+ if([...mov.elements.proof.options].some(o=>o.value===this.value))mov.elements.proof.value=this.value
+}
+</script>
+{% endif %}
+</section><section data-page="matriz" hidden>{% include "resumen.html" %}</section>
+<script>
+function chooseTab(){
+ const id=location.hash.slice(1)||'inicio'
+ const target=document.getElementById(id)
+ const current=id.startsWith('diag-')?'diagnostico':target?.closest('[data-page]')?.dataset.page || id
+ const page=[...document.querySelectorAll('[data-page]')].some(e=>e.dataset.page===current)?current:'inicio'
+ document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==page)
+ document.querySelectorAll('[data-obra]').forEach(a=>{
+ if(a.hash){a.href=location.pathname+location.search+a.hash;a.classList.toggle('active',a.hash==='#'+page)}
+ })
+ if(page==='diagnostico') cargarDiagnostico(true)
+ if(target?.tagName==='DETAILS')target.open=true
+ if(target && id!==page && !id.startsWith('diag-'))target.scrollIntoView()
+ else window.scrollTo(0,0)
+}
+addEventListener('hashchange',chooseTab)
+chooseTab()
+</script>
+{% if not export %}<script>
+for(const box of document.querySelectorAll('.comparison')){
+ const form=box.closest('form'), select=form.elements.tag, reason=form.elements.reason
+ const checks=JSON.parse(form.querySelector('script[type="application/json"]').textContent)
+ function refresh(){
+  const result=checks[select.value]
+  const manual=Boolean(result && result.state!=='Coincidencia textual')
+  reason.parentElement.hidden=!manual
+  reason.disabled=!manual
+  reason.required=manual
+  reason.value=''
+  box.replaceChildren()
+  box.style.cssText='border-radius:12px;padding:14px;background:'+(manual?'#fff1d6':result?'#e1f4e8':'#f2f5fa')
+  const title=document.createElement('strong')
+  title.textContent=result?result.state:select.value?'Clasificación manual o visual':'Selecciona una categoría para revisar el texto'
+  box.append(title)
+  if(!result)return
+  for(const [prefix,terms] of [['Encontrado · ',result.found],['Faltan términos como ',result.missing]]){
+   if(terms.length){const p=document.createElement('p');p.textContent=prefix+terms.join(', ');box.append(p)}
+  }
+ }
+ select.addEventListener('change',refresh)
+ refresh()
+}
+</script>{% endif %}
+{% endblock %}

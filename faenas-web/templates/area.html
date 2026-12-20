@@ -1,0 +1,26 @@
+<label>Área de trabajo
+<select required name="area" id="area">
+<option value="">Selecciona tu área</option>
+{% for key,title in areas.items() %}<option value="{{key}}" {{'selected' if request.form.get('area',area.area)==key}}>{{'Prevención de riesgos' if key=='prevencion' else 'Medio ambiente'}}</option>{% endfor %}
+</select></label>
+<small id="roleHint" aria-live="polite"></small>
+<label>Tamaño de la empresa
+<select required name="size" id="companySize">
+<option value="">Selecciona el tamaño</option>
+{% for key,title in sizes.items() %}<option value="{{key}}" {{'selected' if request.form.get('size',area.size)==key}}>{{title}}</option>{% endfor %}
+</select></label>
+<script>
+{
+ const area=document.querySelector('#area'),hint=document.querySelector('#roleHint'),roles={{areas|tojson}}
+ const cargo=area.form.elements.position
+ function describe(){
+  hint.hidden=!area.value
+  hint.textContent=area.value?roles[area.value]+' · Faenas sugeridas de '+(area.value==='ambiente'?'gran escala':'pequeña y mediana escala'):''
+ }
+ area.addEventListener('change',()=>{
+  describe()
+  if(cargo && (!cargo.value || Object.values(roles).includes(cargo.value)))cargo.value=roles[area.value]||''
+ })
+ describe()
+}
+</script>

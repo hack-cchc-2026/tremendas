@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}
+<style>main{max-width:410px;width:94%;margin:25px auto}header small{display:none}header{justify-content:center}h1{font-size:31px}button,.link{min-height:50px;text-align:center}form{padding:22px}input{font-size:16px}</style>
+{% if worker %}
+<div class="tag">EcoFaena · Terreno</div><h1>Hola, {{worker.name}}</h1><p>Elige la obra donde estás trabajando.</p>
+{% for p in projects %}<article><h2>{{p.name}}</h2><p>{{p.place}}</p><br><a class="link" href="/terreno?p={{p.id}}">Registrar evidencia →</a></article>{% endfor %}
+<details {{'open' if not projects}}><summary>+ Incorporarme a otra obra</summary>
+<form method="post">{{token()}}<label>Código de invitación<input name="code" required></label><button name="action" value="join">Vincular obra</button></form></details>
+<form method="post">{{token()}}<button class="secondary" name="action" value="logout">Cerrar sesión</button></form>
+{% else %}
+{% set alta=request.args.get('alta') %}
+<form method="post">{{token()}}<div class="tag">Obreros y capataces</div><h2>{{'Crear cuenta de terreno' if alta else 'Acceso de terreno'}}</h2>
+{% if alta %}<label>Nombre<input name="name" required autocomplete="name"></label><label>Código de invitación<input name="code" required></label><small>Solo lo necesitas al incorporarte a una obra.</small>{% endif %}
+<label>Correo<input type="email" name="email" required autocomplete="username"></label>
+<label>Contraseña<input type="password" name="pwd" required minlength="8" autocomplete="{{'new-password' if alta else 'current-password'}}" placeholder="Mínimo 8 caracteres"></label>
+<button name="action" value="{{'register' if alta else 'login'}}">{{'Crear cuenta y entrar' if alta else 'Entrar'}}</button>
+<a href="{{'/movil' if alta else '/movil?alta=1'}}">{{'Ya tengo cuenta' if alta else 'Tengo una invitación · Crear cuenta'}}</a>
+</form>
+{% endif %}{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block body %}
+<div class="tag">{{profile.company or 'Mi espacio'}} · EcoFaena</div>
+{% if section=='perfil' %}
+<h1>Mi perfil</h1>
+<p>Información de tu cuenta local. Las obras y los documentos pertenecen a esta cuenta.</p>
+<form method="post">{{token()}}
+<label>Nombre y apellido<input name="person" maxlength="120" value="{{profile.person}}"></label>
+<div class="grid"><label>Empresa<input name="company" maxlength="120" value="{{profile.company}}"></label>
+<label>Cargo<input name="position" maxlength="120" value="{{profile.position}}"></label></div>
+{% include 'area.html' %}
+<label>Correo de acceso<input disabled value="{{session.mail}}"></label><button>Guardar perfil</button></form>
+<form action="/" method="post">{{token()}}<button name="exit" class="secondary">Cerrar sesión y cambiar de cuenta</button></form>
+{% elif section=='proyectos' %}
+<h1>Trayectoria</h1><p>Agrega proyectos anteriores sin abrir una carpeta de gestión.</p>
+<form method="post">{{token()}}<div class="grid">
+<label>Proyecto<input required name="project"></label><label>Empresa<input name="company" value="{{profile.company}}"></label>
+<label>Función o tareas realizadas<input name="role"></label><label>Período<input name="period" placeholder="Ej. 2024 – 2025"></label></div>
+<button>Agregar a mi trayectoria</button></form>
+{% for h in history %}<article><h3>{{h.project}}</h3><p>{{h.company}} · {{h.period}}</p>{{h.role}}</article>{% endfor %}
+{% elif section=='tareas' %}
+<h1>Tareas</h1><p>Organiza las acciones por obra. Los responsables se registran como referencia y no reciben mensajes.</p>
+{% macro taskform(t) %}
+<form method="post">{{token()}}<input type="hidden" name="id" value="{{t.id}}">
+<label>Acción<input name="title" value="{{t.title or request.args.get('title','')}}" required maxlength="250" placeholder="Ej. Revisar la autorización del gestor"></label>
+<div class="grid"><label>Proyecto<select name="p" required>{% for p in projects %}<option value="{{p.id}}" {{'selected' if p.id==t.p or (not t and request.args.get('p')==p.id|string)}}>{{p.name}} · {{p.place}}</option>{% endfor %}</select></label>
+<label>Responsable<input name="person" value="{{t.person or profile.person or session.mail}}" required></label>
+<label>Fecha límite<input type="date" name="due" value="{{t.due}}"></label>
+<label>Estado<select name="state">{% for s in states %}<option {{'selected' if s==t.state}}>{{s}}</option>{% endfor %}</select></label></div>
+<button>{{'Guardar cambios' if t else 'Crear tarea'}}</button></form>
+{% endmacro %}
+{% if projects %}<details {{'open' if not tasks or request.args.get('title')}}><summary>+ Nueva tarea</summary>{{taskform({})}}</details>
+{% for t in tasks %}<article id="t{{t.id}}"><div class="tag">{{t.state}} · {{t.name}}</div><h3>{{t.title}}</h3><p>{{t.person}} · {{t.due or 'Sin fecha'}}</p>
+<details><summary>Editar tarea o cambiar estado</summary>{{taskform(t)}}</details></article>{% endfor %}
+{% else %}<a href="/#nueva">Registra una faena para crear tareas</a>{% endif %}
+{% elif section=='alertas' %}
+<h1>Alertas preventivas</h1><p>Fechas vencidas y próximas en los siguientes 30 días. Se revisan tareas, documentos y la última inspección por obra. El último mes registrado se compara con el anterior para detectar aumentos de residuos del 25 % o más. Es un criterio interno.</p>
+{% for a in alerts %}<article><div class="row"><div class="tag">{{a.name}}</div><strong>{{a.day}} · {{'Tendencia' if a.trend else 'Fecha superada' if a.days<0 else 'Hoy' if a.days==0 else 'En '~a.days~' días'}}</strong></div>
+<h3>{{a.title}}</h3><p>{{a.action}}</p><div class="row"><a href="{{a.link}}">Revisar origen →</a><a href="{{url_for('workspace',section='tareas',p=a.project,title=a.title)}}">Crear tarea</a></div></article>
+{% else %}<article>Sin vencimientos detectados en los registros disponibles. Completa las fechas de tus documentos y tareas para activar avisos.</article>{% endfor %}
+<small>Los avisos son internos. Una fecha superada no demuestra incumplimiento. Comprueba las renovaciones y los retiros posteriores.</small>
+{% else %}
+<h1>Consultas frecuentes</h1><label>Buscar una respuesta<input type="search" placeholder="Ej. escombros, fecha, GPS" oninput="for(const item of document.querySelectorAll('.faq'))item.hidden=!item.textContent.toLowerCase().includes(this.value.toLowerCase())"></label>
+<article>{% for q,a in help_items %}<details class="faq"><summary>{{q}}</summary><p>{{a}}</p></details>{% endfor %}</article>
+{% endif %}
+{% endblock %}

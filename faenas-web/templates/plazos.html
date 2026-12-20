@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block body %}
+<style>.track{background:#e6eef2;border-radius:8px;height:16px}.track div{height:100%;min-width:7px;background:#278466;border-radius:8px}.track .late{background:#bf551d}.clause{white-space:pre-wrap;overflow-wrap:anywhere}.step{display:grid;grid-template-columns:1fr 2fr 110px;align-items:center;gap:14px;margin:12px 0}@media print{details{display:block}.screen{display:none}}</style>
+<div class="row screen"><a href="/obra/{{work.id}}?m={{request.args.get('m','') or reportmonth}}">← Resumen de la obra</a>
+{% if doc %}<a href="?v={{record.id}}&csv=1">Descargar seguimiento</a><a class="link" target="_blank" href="/obra/{{work.id}}?m={{request.args.get('m') or reportmonth}}&pdf=1&version={{record.id}}">Informe PDF e impresión</a>{% endif %}</div>
+<h1>RCA y plazos</h1><p>{{work.name}} · {{work.place}}</p>
+<details class="screen" {{'open' if not doc}}><summary>Subir resolución ambiental</summary>
+<form method="post" enctype="multipart/form-data">{{token()}}<input type="file" required name="rca" accept=".pdf,.docx,.txt">
+<small>Sube la resolución con texto legible. Cada versión conserva su seguimiento. Torres Norte utiliza además el resumen anonimizado del Proyecto A.</small><button name="action" value="upload">Analizar RCA y generar informe</button></form></details>
+{% if doc %}
+{% if versions|length>1 %}<form class="screen"><input type="hidden" name="m" value="{{request.args.get('m') or reportmonth}}"><label>Historial<select name="v" onchange="this.form.submit()">{% for v in versions %}<option value="{{v.id}}" {{'selected' if v.id==record.id}}>{{v.id}} · {{v.name}}</option>{% endfor %}</select></label></form>{% endif %}
+{% set rows=doc.rows %}{% set timed=rows|selectattr('end')|sort(attribute='end')|list %}
+<article><div class="tag">Informe preliminar · <a href="?v={{record.id}}&original=1">{{record.name}}</a></div>
+<h2>{{rows|length}} posibles compromisos · {{timed|length}} con fecha</h2>
+<p>{{doc.pages}} páginas o bloques procesados. {{rows|length-timed|length}} controles sin fecha determinada. {{rows|selectattr('late')|list|length}} fechas superadas sin cierre y {{rows|selectattr('state','equalto','Verificado')|list|length}} controles verificados por el usuario.</p>
+{% for topic,group in rows|groupby('topic') %}<p><b>{{topic}}</b> · {{group|length}} controles. Respaldo sugerido: {{group[0].proof}}.</p>{% endfor %}
+<div class="notice">La extracción por patrones puede omitir o mezclar cláusulas. Revisa el original y sus anexos. Una RCA sola permite planificar, pero no demuestra ejecución ni infracción.</div>
+{% if doc.blank %}<p>Sin texto extraíble en {{doc.blank|join(', ')}}. Revisar manualmente.</p>{% endif %}
+</article>
+<form method="post">{{token()}}<div class="grid"><label>Notificación de la RCA favorable<input type="date" name="notice" value="{{doc.notice}}"></label><label>Inicio de construcción<input type="date" name="start" value="{{doc.start}}"></label></div><button name="action" value="anchors">Recalcular plazos relativos</button></form>
+<article><h2>Carta Gantt · Seguimiento</h2>
+{% if timed %}<div class="row"><small>{{doc.first}}</small><small>{{doc.last}}</small></div>
+{% for r in timed %}<div class="step"><a href="#control{{rows.index(r)}}">{{r.topic}} · {{r.source}}</a><div class="track"><div class="{{'late' if r.late}}" style="margin-left:{{r.left}}%;width:{{r.width}}%"></div></div><b>{{r.end}}</b></div>{% endfor %}
+{% else %}<p>No hay fechas calculables. Registra el hito inicial o define los vencimientos en cada control.</p>{% endif %}
+<small>Naranja indica fecha superada sin cierre. Los hitos sin comienzo son puntos. Las frecuencias requieren programar cada entrega y los días hábiles se revisan manualmente.</small></article>
+{% endif %}
+<article><h2>Plazos legales y posibles sanciones</h2>
+<p><b>Inicio del proyecto.</b> Revisar el plazo de cinco años desde la notificación de una RCA favorable si no se inició la ejecución. {% if doc and doc.five %}Quinto aniversario · {{doc.five}}.{% endif %} Verificar los actos de inicio antes de concluir caducidad. <a href="https://www.sea.gob.cl/sites/default/files/imce/archivos/2025/05/14/Instructivo%20Procedimientos%20Administrativos%202025.pdf#page=75">Ley 19.300, art. 25 ter</a>.</p>
+<p><b>Residuos peligrosos.</b> Revisar seis meses desde el ingreso al almacenamiento, salvo extensiones o autorizaciones especiales. <a href="https://www.bcn.cl/leychile/navegar?idNorma=226458">DS 148, arts. 31–32</a>.</p>
+<p><b>Incumplimiento de una condición de la RCA.</b> Si corresponde multa, el rango depende de la calificación de la autoridad. Leve de 1 a 1.000 UTA, grave hasta 5.000 UTA y gravísima hasta 10.000 UTA. Existen sanciones no monetarias. <a href="https://www.bcn.cl/leychile/navegar?idNorma=1010459">Ley orgánica de la SMA, arts. 35 a 40</a>.</p>
+<p><b>Escombros.</b> Transporte en sacos o contenedores sin adoptar medidas de cobertura y contención, hasta 3 UTM para quien efectúa el transporte. <a href="https://www.bcn.cl/leychile/navegar?idNorma=1007469">Ley de Tránsito, art. 192 ter</a>.</p>
+<small>UTA es unidad tributaria anual y UTM es mensual. Son referencias condicionales. No se calculan sanciones por documentos faltantes.</small></article>
+{% if doc %}
+<h2>Plan de cumplimiento</h2>
+{% for r in rows %}
+<article id="control{{loop.index0}}"><div class="tag">{{r.topic}} · Fuente {{r.source}} · {{r.phase}} {{r.freq}}</div>
+<h3>{{r.state}} · {{r.end or 'Sin fecha'}} {{'· Revisar atraso' if r.late}}</h3>
+<p class="clause">{{r.quote}}</p><p>{{r.basis}}</p>
+<p>Responsable · {{r.person or 'Por asignar'}} · Respaldo · {{r.proof}}</p><p>{{r.note}}</p>
+<details class="screen"><summary>Asignar, ajustar fechas y registrar avance</summary><form method="post">{{token()}}<input type="hidden" name="index" value="{{loop.index0}}">
+<div class="grid">{% for k,label in [('begin','Inicio de tarea'),('due','Fecha límite manual'),('person','Responsable'),('proof','Evidencia a reunir'),('note','Referencia del respaldo o motivo')] %}<label>{{label}}<input name="{{k}}" type="{{'date' if k in ('begin','due') else 'text'}}" value="{{r[k]}}"></label>{% endfor %}
+<label>Estado<select name="state">{% for s in ['Por revisar','En curso','Verificado','No aplica'] %}<option {{'selected' if s==r.state}}>{{s}}</option>{% endfor %}</select></label></div><button name="action" value="edit">Guardar avance</button></form></details></article>
+{% endfor %}
+<form method="post">{{token()}}<label>Agregar obligación omitida y su fuente<input name="text" required></label><button name="action" value="add">Agregar control</button></form>
+{% endif %}
+{% endblock %}

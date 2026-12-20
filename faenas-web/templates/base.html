@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es-CL">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EcoFaena · Control ambiental y prevención</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f6f8f5;color:#1c365b;font:16px/1.5 "Segoe UI",sans-serif}
+header,nav,.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{background:#073c33;color:white;padding:19px 6%}
+.brand{font-weight:750;letter-spacing:2px;font-size:18px}
+header small{color:#c5e5db}
+main{width:min(1020px,90%);margin:clamp(32px,6vh,76px) auto}
+nav,.tag{font-size:12px;letter-spacing:1.5px;font-weight:700;color:#14745e;text-transform:uppercase}
+nav{justify-content:start}
+nav i{height:4px;width:45px;border-radius:3px;background:#d3e1db}
+nav i:first-child,nav.active i{background:#0b896b}
+h1{font-size:clamp(32px,4vw,48px);letter-spacing:-1.7px;line-height:1.1;margin:18px 0 12px}
+p{margin:0;color:#516862}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:32px 0 24px}
+article,form{background:white;border:1px solid #dce6df;border-radius:20px;overflow:hidden;box-shadow:0 6px 20px #1c365b06}
+article{display:flex;flex-direction:column}
+article:hover{border-color:#65ac97}
+figure{margin:0;background:#d7f1e6;position:relative}
+article+article figure{background:#f7eaca}
+figure svg{width:100%;display:block}
+.content,form{padding:26px 30px;display:flex;flex-direction:column;flex:1}
+h2{font-size:25px;letter-spacing:-.7px;margin:0 0 9px;line-height:1.22}
+.content p{flex:1}
+button,input,select{font:inherit;border-radius:10px;padding:13px 16px}
+button{border:0;cursor:pointer;background:#27783d;color:white;font-weight:600;margin-top:24px}
+button:hover{background:#1c365b}
+button span{font-size:24px;line-height:1}
+aside{font-size:14px;color:#506861;display:flex;gap:10px;align-items:baseline}
+a{color:#006a52}
+form{margin:26px 0;gap:16px}
+input,select{width:100%;border:1px solid #b9cec7;color:inherit;background:white;margin-top:6px}
+form .grid{margin:0}
+summary,label{font-weight:600}
+summary{cursor:pointer;padding:12px 0}
+details{border-top:1px solid #dce6df}
+details label{display:block;font-weight:400;padding:6px 0}
+input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 10px 0 0;accent-color:#00795e}
+.back{background:transparent;color:#27783d;padding-left:0}
+.back:hover{background:#edf6f2}
+@media(max-width:740px){.grid{grid-template-columns:1fr;gap:18px}.content,form{padding:21px}header small{font-size:11px}.brand{font-size:14px}.row{flex-wrap:wrap}h2{font-size:23px}}
+
+main{max-width:1120px;width:92%;margin:36px auto}
+h1{font-size:clamp(28px,4vw,41px)}
+h3{margin:10px 0}
+header form,article form,.inline{background:none;border:none;box-shadow:none;padding:0;margin:0;flex:0}
+header form button{background:#145348}
+button{margin:0;justify-content:center}
+button.secondary{background:#e2f3ec;color:#115945}
+article{margin:16px 0;padding:22px;overflow-wrap:anywhere}
+.row{flex-wrap:wrap}
+.row>*{min-width:0}
+figure{border-radius:14px}
+figure svg{max-height:290px}
+select{max-width:100%;text-overflow:ellipsis}
+.notice{background:#fff0ce;color:#735215;padding:14px;border-radius:10px;margin:12px 0}
+.link{display:block;padding:12px 16px;border-radius:10px;background:#27783d;color:white;text-decoration:none;font-weight:600}
+small{color:#56726b}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:10px;text-align:left;border-bottom:1px solid #ddd}
+.grid{margin:16px 0;align-items:start}
+img{max-width:100%;max-height:230px;object-fit:contain}
+.stat{font-size:32px;font-weight:bold}
+input[type=checkbox]{flex-shrink:0}
+@media print{.screen,button,form{display:none!important}article,details,tr{break-inside:avoid}body{background:white}main{width:100%}}
+header{background:#fff;color:#1c365b;border-bottom:1px solid #dce6e0;padding:12px 6%}
+header small{color:#425771;font-size:15px}
+.brand{letter-spacing:-1px;font-size:26px;gap:8px}
+.brand b{color:#369443}
+.shield{width:42px;height:49px;overflow:hidden;display:block}
+.shield img{display:block;width:138px;max-width:none;max-height:none;transform:translate(-48px,-32px);}
+.logo-panel{width:min(100%,440px);aspect-ratio:1;overflow:hidden;margin:auto}
+.logo-panel img{width:166%;max-width:none;max-height:none;display:block;transform:translate(-20%,-20%);}
+body{background:#f5f7fa}
+.tag{color:#24753a}
+</style>
+{% macro token() %}<input type="hidden" name="token" value="{{session.token}}">{% endmacro %}
+{% if session.mail and not export %}
+<style>
+@media screen{
+body{padding-left:246px}
+header{padding:12px 4%}
+.account{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;text-decoration:none;color:#1c365b;border-radius:24px}
+.account:focus-visible{outline:2px solid green}
+.account small,.account b{display:block;max-width:22ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account small{font-size:12px}
+.rail{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;position:fixed;inset:0 auto 0 0;width:246px;padding:24px 16px;overflow:auto;background:#132f4c;color:#fff;gap:4px;font-size:15px;z-index:3}
+.rail a,.rail button{display:flex;justify-content:flex-start;align-items:center;gap:12px;text-decoration:none;color:#edf4ff;background:transparent;text-align:left;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:500;width:100%}
+.rail a:hover,.rail button:hover{background:#254663}
+.rail a.active{background:#e2f6eb;color:#155639;font-weight:700}
+.account .initials{background:#acf0c6;color:#124236;border-radius:50%;min-width:38px;height:38px;display:grid;place-items:center;font-size:17px;font-weight:bold}
+.rail small{display:block;color:#bad0dd;font-size:12px;overflow-wrap:anywhere}
+.rail .caption{color:#9db9ca;letter-spacing:1.7px;font-weight:600;font-size:11px;margin:18px 10px 6px}
+.rail .bottom{margin-top:auto;padding-top:22px}
+.rail button:disabled{cursor:default;color:#aec0cc;background:transparent;padding-block:7px}
+.rail form{background:none;padding:0;border:0;box-shadow:none;margin:14px 0 0;border-top:1px solid #426079;border-radius:0}
+.rail svg{flex:none}
+@media(max-width:930px){body{padding-left:188px}.rail{width:188px;padding:12px 8px}header>small{display:none}}
+.rail *{flex-shrink:0}.rail .caption{overflow-wrap:anywhere}.rail a[data-obra]{padding-block:8px}.rail a[data-obra]:before{content:"";height:6px;width:6px;border-radius:50%;background:#82c5ac}.rail a[data-obra].active:before{background:#146545}.rail .bottom{padding-top:4px}.rail .caption{margin-top:10px}
+main,article,.grid>*{min-width:0}
+@media(max-width:1050px){.grid{grid-template-columns:1fr}}
+}
+</style>
+<aside class="rail screen" aria-label="Menú de usuario">
+<div class="caption">MI ESPACIO</div>
+{% for dest,text,icon in [
+('/','Mis proyectos','M3 20V6h7l2 3h9v11Z'),
+('/tareas','Tareas','M4 4h16v16H4z M8 12l3 3 6-7'),
+('/alertas','Alertas preventivas','M12 3 2 21h20Z M12 9v5 M12 17v1'),
+('/proyectos','Trayectoria','M3 7h18v13H3z M8 7V4h8v3 M3 12h18'),
+('/ayuda','Consultas frecuentes','M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17v1')] %}
+<a href="{{dest}}" class="{{'active' if request.path==dest }}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="{{icon}}"/></svg>{{text}}</a>
+{% endfor %}
+{% if work and work.id %}
+<div class="caption">{{work.name}}</div>
+{% for dest,text in [('/obra/'~work.id~'#inicio','Resumen'),('/bandeja/'~work.id,'Evidencias de terreno'),('/obra/'~work.id~'#diagnostico','Diagnóstico IA'),('/obra/'~work.id~'#documentos','Documentos'),('/obra/'~work.id~'#matriz','Controles e inspección'),('/obra/'~work.id~'#residuos','Residuos y traslados'),(('/obra/'~work.id~'#normativa','Normativa ambiental') if work.scale==scales[0] else ('/rca/'~work.id,'Plazos y carta Gantt')),('/obra/'~work.id~'#informes','Informes'),('/equipo/'~work.id,'Equipo de trabajo')] %}
+<a data-obra href="{{dest}}" class="{{'active' if request.path==dest}}">{{text}}</a>
+{% endfor %}{% endif %}
+<div class="bottom">
+<div class="caption">PRÓXIMAMENTE</div>
+<button disabled>◌ &nbsp; Chatbot EcoFaena</button>
+<button disabled>✉ &nbsp; Contactar al desarrollador</button>
+<button disabled>⚑ &nbsp; Reportar un problema</button>
+<form method="post" action="/">{{token()}}<button name="exit">↪ &nbsp; Cerrar sesión</button></form>
+</div></aside>
+{% endif %}
+
+<header><div class="brand"><span class="shield"><img src="{% if export %}ecofaena.jpeg{% else %}/static/ecofaena.jpeg{% endif %}" alt=""></span><span><b>Eco</b>Faena</span></div><small>Control ambiental y prevención</small>
+{% if session.mail and not export %}
+<a class="account screen" href="/perfil" aria-label="Perfil y empresa"><span class="initials">{{(profile.person or session.mail)[0]|upper}}</span><span><b>{{profile.person or session.mail.split('@')[0]}}</b><small>{{profile.company or 'Mi perfil'}}</small></span></a>
+{% endif %}</header>
+
+<main>{% for msg in get_flashed_messages() %}<div class="notice">{{msg}}</div>{% endfor %}
+{% block body %}{% endblock %}</main></html>

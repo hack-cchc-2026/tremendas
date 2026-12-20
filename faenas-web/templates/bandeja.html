@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% block body %}
+<div class="row"><a href="/obra/{{work.id}}">← {{work.name}}</a><a class="link" href="/terreno?p={{work.id}}">+ Tomar o subir foto</a></div>
+<h1>Evidencias de terreno</h1>
+{% if session.mail=='camila@example.invalid' and request.host=='127.0.0.1:5084' %}<article><div class="row"><b>Demostración · Torres Norte</b><a class="link" href="http://localhost:5084/" target="_blank" rel="noopener">Abrir perfil de Carlos →</a></div><p>Compara la carga antes y después, valida la corrección y consulta el historial del trabajador. Las ilustraciones y su clasificación son simuladas.</p></article>{% endif %}
+<p id="updates" aria-live="polite"></p>
+<script>
+let baseline={{items|map(attribute='fid')|list|tojson}}
+setInterval(async()=>{
+ try{
+ const r=await fetch('/bandeja/{{work.id}}?version=1')
+ if(!r.ok)return
+ const data=await r.json()
+ if(data.ids.join(',')!==baseline.join(',')||data.done>{{items|rejectattr('state','equalto','Pendiente')|list|length}}){
+ const el=document.getElementById('updates')
+ if(document.querySelector('.folders button.active:not(:first-child)')||document.querySelector('select')?.value||document.querySelector('details[open]')||document.activeElement.matches('input,select,textarea'))el.textContent='Hay nuevas evidencias o resultados. Guarda tu revisión y actualiza la bandeja.'
+ else location.reload()
+ }
+ }catch{}
+},7000)
+</script>
+<style>
+.folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:20px 0}
+.folders button{background:white;color:#143853;border:1px solid #d2dfdc;display:grid;justify-items:start;text-align:left;padding:16px;font-size:14px}
+.folders button.active{background:#143853;color:white}
+.folders strong{font-size:24px}
+.folders small{color:inherit}
+</style>
+<div class="row"><strong>{{work.name}} · {{items|length}} registros</strong><a href="" onclick="location.reload();return false">Actualizar</a></div>
+<div class="folders">
+<button class="active" onclick="filtrar(this,'')"><strong>{{items|length}}</strong>Todas las fotos</button>
+{% for title,count in folders.items() %}<button onclick="filtrar(this,'{{title}}')"><svg width="27" height="21" viewBox="0 0 27 21" fill="#d4a53f"><path d="M0 0h11l4 4h12v17H0Z"/></svg><strong>{{count}}</strong>{{title}}</button>{% endfor %}
+</div>
+<script>function filtrar(btn,value){
+ for(const b of document.querySelectorAll('.folders button'))b.classList.toggle('active',b===btn)
+ document.querySelector('select').selectedIndex=0
+ for(const item of document.querySelectorAll('[data-folders]'))item.style.display=item.dataset.folders.includes(value)?'flex':'none'
+}</script>
+<p>Todos los períodos · {{items|length}} fotos. La confianza es una señal cualitativa de concordancia. La confianza alta permite archivar por tema. Una foto puede estar en su carpeta y también en Por revisar si tiene una alerta abierta.</p>
+<select aria-label="Filtrar bandeja" onchange="document.querySelectorAll('.folders button').forEach((b,i)=>b.classList.toggle('active',!i));for(const item of document.querySelectorAll('[data-filter]'))item.style.display=item.dataset.filter.includes(this.value)?'flex':'none'"><option value="">Todas las carpetas</option><option value="alerta">Alertas abiertas</option><option value="pendiente">Revisión pendiente</option><option value="corregida">Correcciones</option>{% for key,name in options.items() %}<option value="|{{key}}|">{{name}}</option>{% endfor %}</select>
+{% for i in items %}<article id="f{{i.fid}}" data-folders="{{i.folders|join('|')}}" data-filter="{{'alerta' if i.alert and not i.parent and not i.closure}} {{'pendiente' if not i.reviewed and i.confidence not in ('Alta','Manual')}} {{'corregida' if i.parent or i.closure}} |{{i.links|join('|')}}|">
+<div class="tag">#{{i.fid}} · {{i.worker}} · {{i.uploaded}}</div>
+<div class="grid">{% if i.parent %}<div><h3>Antes · #{{i.parent}}</h3><img src="/archivo/{{i.parent}}" loading="lazy" alt="Antes"></div>{% endif %}
+<div><h3>{{'Después' if i.parent else 'Original'}}</h3><a href="/archivo/{{i.fid}}"><img src="/archivo/{{i.fid}}" loading="lazy" alt="Evidencia"></a></div></div>
+<p>{{i.note}} · {{i.origin}} · Captura {{i.taken or 'sin fecha EXIF'}}</p>
+{% if i.audio %}<audio controls src="/voz/{{i.fid}}"></audio>{% endif %}
+<strong>Carpetas · {{i.folders|join(' / ')}}</strong>
+<h3>{{i.state}} · Confianza en la carpeta · {{i.confidence if i.state!='Prueba' else 'no aplicable'}}</h3><p>{{i.reason}}</p>
+{% if i.folder %}<p>Clasificación visual · {{allnames.get(i.folder,i.folder)}}</p>{% endif %}
+<a href="/obra/{{work.id}}?m={{i.m}}#diag-{{i.fid}}">Ver diagnóstico y norma de esta foto →</a>
+{% if i.cover!='No verificable' or i.plate or i.material!='Sin identificar' %}<p>{{i.cover}} · {{i.material}} · {{i.plate or 'Sin patente confirmada'}}</p>{% endif %}
+{% if i.alert and not i.parent and not i.closure %}<div class="notice"><b>{{i.status}} · {{i.action_title}}</b><p>{{i.task or i.steps[0]}}</p>
+{% if i.due %}{{'Plazo vencido' if i.late else 'Plazo'}} · {{i.due}}{% endif %}
+{% if i.correction_id %}<a href="#f{{i.correction_id}}">Revisar foto #{{i.correction_id}} →</a>{% endif %}</div>{% endif %}
+{% if i.closure %}<p>Cerrada · {{i.closure}}</p>{% endif %}
+{% for k in i.proposed %}<p>Sugerencia · {{options.get(k,k)}}</p>{% endfor %}
+{% for k in i.links %}<strong>Archivada · {{options.get(k,k)}} · {{references.get(k,'')}}</strong>{% endfor %}
+<p>{{i.resolution}}</p>
+{% if i.state not in ('Prueba','Pendiente') %}
+{% if not i.closure and (i.current or (not i.parent and not i.correction_id)) %}
+<details><summary>{{'Solicitar otra corrección' if i.parent else 'Asignar acción y plazo'}} · {{i.worker}}</summary>
+<form method="post">{{token()}}<input type="hidden" name="fid" value="{{i.fid}}">
+<label>Acción para el trabajador<input name="task" required maxlength="500" value="{{i.task or ''}}" placeholder="Indica qué debe revisar y cómo demostrarlo"></label>
+<label>Fecha límite<input type="date" required name="due" value="{{i.due or ''}}"></label>
+<button name="action" value="{{'return' if i.parent else 'assign'}}">Enviar indicación</button></form></details>
+{% endif %}
+<details><summary>Cambiar carpetas</summary><form method="post">{{token()}}<input type="hidden" name="fid" value="{{i.fid}}">
+{% for nombre in folders %}<label><input type="checkbox" name="folders" value="{{nombre}}" {{'checked' if nombre in (i.manual_folders or i.topics or i.folders)}}>{{nombre}}</label>{% endfor %}
+<button name="action" value="folders">Guardar carpetas</button></form></details>
+<details><summary>Revisar clasificación y vincular a varios controles</summary><form method="post">{{token()}}<input type="hidden" name="fid" value="{{i.fid}}">
+{% for k,v in options.items() %}<label><input type="checkbox" name="links" value="{{k}}" {{'checked' if k in (i.links or i.proposed)}}>{{v}} · {{references.get(k,'')}}</label>{% endfor %}
+<label>Comentario<input name="reason" value="{{i.resolution}}"></label><button name="action" value="review">Guardar clasificación</button></form></details>
+{% if i.current and i.alert %}<p>La corrección mantiene una alerta. Solicita otra foto antes de validar.</p>{% endif %}
+{% if i.parent_closed %}<p>Corrección cerrada · {{i.parent_closed}}</p>{% elif i.current and not i.alert %}<form method="post">{{token()}}<input type="hidden" name="fid" value="{{i.fid}}"><label>Resultado de la comparación<input required name="reason"></label><button name="action" value="close">Validar corrección y cerrar alerta original</button></form>{% endif %}
+{% endif %}</article>{% else %}<article>Sin registros de terreno. Invita a tu equipo o registra una foto desde esta obra.</article>{% endfor %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% if historical %}<template>{% for x in inventario %}<label><input type="checkbox" value="{{x.id}}" data-tipo="{{'foto' if x.filename.lower().endswith(imagenes) else 'doc'}}" checked>{{x.m}} · #{{x.id}} · {{x.filename}}</label>{% endfor %}</template>{% endif %}
+<article style="border-top:4px solid #16734e">
+<h3>{{total}} {{ "archivo seleccionado" if total==1 else "archivos seleccionados" }} · {{'Todos los períodos' if historical else m}}</h3>
+{% set ready=cards|selectattr('state','equalto','ready')|list %}
+{% set waiting=cards|selectattr('state','equalto','pending')|list %}
+<small>Qwen 2.5 · Moondream para fotos · Análisis local de extractos e indicios. Verifica cada conclusión en la fuente.</small>
+{% if waiting %}<p data-pending>Analizando {{waiting|length}} {{ "archivo" if waiting|length==1 else "archivos" }} en segundo plano. El resumen se actualiza automáticamente.</p>{% endif %}
+{% if cards %}<p><b>Análisis listos · {{ready|length}}</b> · Por revisar o reintentar · {{cards|length - ready|length - waiting|length}}</p>
+{% else %}<p>Sube un documento o una foto para obtener el diagnóstico del mes.</p>{% endif %}
+<h3>Qué conviene revisar en conjunto</h3>
+{% set sin_cita=ready|rejectattr("sources")|rejectattr("anchor","equalto","rca")|list %}
+{% if sin_cita %}<p>{{sin_cita|length}} sin una referencia estatal concluyente. Revisa el contexto antes de cerrar estos registros.</p>{% endif %}
+{% for grupo in grupos %}
+<div class="notice"><b>{{grupo.norma.nombre}} · {{grupo.ids|length}} respaldos relacionados</b>
+<p>{{grupo.norma.condicion}}</p><p>{{grupo.norma.medida}}</p>
+{% for id in grupo.ids %}<a href="#diag-{{id}}">#{{id}}</a> {% endfor %}</div>
+{% else %}<p>Sin coincidencias normativas agrupadas por ahora. Revisa los indicios individuales.</p>{% endfor %}
+<h3>Detalle por evidencia</h3>
+{% for c in cards %}
+<details id="diag-{{c.anchor}}" style="border-top:1px solid #dce8e3" {{'open' if loop.first and not request.args.get('diagnostics')}}>
+<summary>{{c.title}} · {{'Analizado' if c.state=='ready' else 'En proceso' if c.state=='pending' else 'Revisar'}}</summary>
+{% if c.month %}<small>{{c.month}} · {{c.taken or 'Sin fecha EXIF'}} · {{c.gps or 'Sin GPS'}} · {{c.note}}</small>
+{% if c.terreno %}<a href="/bandeja/{{work.id}}#f{{c.anchor}}">Abrir en evidencias de terreno →</a>{% else %}<a href="/obra/{{work.id}}?m={{c.month}}#archivo-{{c.anchor}}">Abrir original y revisar datos →</a>{% endif %}{% endif %}
+{% if c.state=='ready' %}
+{% for label,value in c.lines.items() %}<p><b>{{label}}</b><br>{{value}}</p>{% endfor %}
+{% for n in c.sources %}
+<div class="notice"><b>Norma por verificar · <a target="_blank" rel="noopener" href="{{n.url}}">{{n.nombre}} ↗</a></b>
+<p>{{n.condicion}}</p><p>{{n.riesgo}}</p></div>
+{% else %}<p>Sin norma estatal identificada con suficiente respaldo. Esto no acredita cumplimiento.</p>{% endfor %}
+<p style="padding:12px;background:#eef6f2;margin:12px 0">{{c.ref}}</p>
+
+{% elif c.state=='offline' %}<form method="post"><input type="hidden" name="token" value="{{session.token}}"><input type="hidden" name="key" value="{{c.key}}">El modelo local no entregó un diagnóstico válido. <button name="action" value="retry_diag">Reintentar</button></form>
+{% elif c.state!='pending' %}<p>{{c.state}}</p>{% endif %}
+</details>
+{% endfor %}
+<a href="#documentos">Subir o revisar evidencias →</a>
+</article>

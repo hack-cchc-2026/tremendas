@@ -1,0 +1,57 @@
+<style>
+.intel{padding:28px;background:linear-gradient(110deg,#102f49,#115a53);color:white;border-radius:20px;margin-bottom:20px}
+.intel p{color:#f0f6fa;line-height:1.55;margin:8px 0 14px;font-size:17px}
+.intel .tag,.intel small{color:#a9f2d2}
+.intel .action{border-left:3px solid #80e3b6;padding:0 15px;margin-top:16px}
+.intel h2{margin:12px 0;font-size:27px}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+.counts a{display:block;background:white;padding:16px;border:1px solid #dae4e4;border-radius:15px;color:#173754;text-decoration:none}
+.counts a:hover{border-color:#208462}
+.counts b{display:block;font-size:30px;line-height:1.3;margin:2px 0 6px}.counts a{font-weight:600;font-size:14px}.next{display:grid;grid-template-columns:1fr auto;column-gap:12px}.next p,.next .tag{grid-column:1/-1}.next a{grid-column:2;grid-row:2;align-self:center;font-size:14px}.next h3{margin:5px 0}
+.counts a:first-child b{color:#af491d}
+.next{padding:15px 0;border-top:1px solid #e5ebef}
+.next p{margin:5px 0}
+@media print{.intel{background:white;color:#173754}.intel p,.intel .tag,.intel small{color:#173754}}
+</style>
+<section class="intel" data-state="{{'ready' if summary is mapping else summary}}">
+<div class="row"><span class="tag">Resumen de obra · {{m}}</span><small>Qwen 2.5 · Local</small></div>
+<h2>Por dónde empezar</h2>
+<b>Prioridad sugerida por IA</b><p id="ia-text">{{summary.resumen if summary is mapping else 'Analizando los registros del mes…' if summary=='pending' else 'El modelo no respondió. Los controles de abajo siguen disponibles.'}}</p>
+<div class="action" id="ia-next" {{'hidden' if summary is not mapping}}><b>Qué hacer primero</b><p id="ia-action">{{summary.accion if summary is mapping}}</p></div>
+<small>Qwen prioriza los controles. Los datos y acciones provienen de EcoFaena. Contrasta las conclusiones con los registros y la normativa aplicable.</small>
+{% if not export %}<form class="inline" method="post" id="ia-retry" style="{{'display:none' if summary!='offline'}}">{{token()}}<input type="hidden" name="key" value="{{signature}}"><button name="action" value="retry_summary">Reintentar análisis</button></form>{% endif %}
+</section>
+<div class="counts">
+<a href="#matriz"><b>{{findings|length}}</b>Puntos por revisar →</a>
+<a href="#matriz"><b>{{missing|length}}</b>Respaldos por verificar →</a>
+<a href="#archivos"><b>{{review|length}}</b>Archivos sin confirmar →</a>
+</div>
+<article id="prioridades"><div class="row"><h2>Próximos pasos</h2><a href="#diagnostico">Ver diagnóstico IA →</a></div>
+{% for h in findings[:3] %}
+<div class="next"><div class="tag">{{loop.index}} · {{h.level}}</div><h3>{{h.title}}</h3><p>{{h.step}}</p>
+<a href="{{url_for('workspace',section='tareas',p=work.id,title=h.title+' · '+h.why[:100])}}">Asignar tarea →</a></div>
+{% else %}<p>Sin alertas registradas. Comprueba los respaldos pendientes.</p>{% endfor %}
+</article>{% if summary=='pending' and not export %}
+<script>
+(async()=>{
+ const panel=document.querySelector('.intel')
+ try{
+  for(let i=0;i<150;i++){
+   await new Promise(r=>setTimeout(r,2000))
+   const r=await fetch('?m={{m}}&recap={{signature}}')
+   const data=(await r.json()).value
+   if(data==='pending')continue
+   if(data==='offline')break
+   const result=JSON.parse(data)
+   document.getElementById('ia-text').textContent=result.resumen
+   document.getElementById('ia-action').textContent=result.accion
+   document.getElementById('ia-next').hidden=false
+   panel.dataset.state='ready'
+   return
+  }
+ }catch{}
+ document.getElementById('ia-text').textContent='No se pudo obtener la respuesta del modelo. Revisa la conexión local.'
+ document.getElementById('ia-retry').style.display=''
+})()
+</script>
+{% endif %}

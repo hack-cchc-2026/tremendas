@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<a href="/obra/{{work.id}}">← {{work.name}}</a><h1>Equipo de trabajo</h1>
+<p>Los trabajadores crean su cuenta en Acceso de terreno. Cada invitación vincula su cuenta a esta obra.</p>
+<article><h2>Invitaciones</h2>
+{% if key %}<div class="stat">{{key.code}}</div><p>Revocar el código no quita el acceso a quienes ya se incorporaron.</p>{% endif %}
+<form action="/clave/{{work.id}}" method="post">{{token()}}<button name="enable">{{'Cambiar código' if key else 'Generar invitación'}}</button>{% if key %}<button class="secondary" name="disable">Revocar invitación</button>{% endif %}</form></article>
+<h2>Personas vinculadas</h2>
+{% for w in members %}<article><b>{{w.name}}</b> · {{w.mail}}<form method="post" onsubmit="return confirm('¿Quitar acceso a esta obra? Se conservarán las evidencias.')">{{token()}}<button class="secondary" name="remove" value="{{w.mail}}">Quitar acceso</button></form></article>{% else %}<p>Aún no se han incorporado trabajadores.</p>{% endfor %}
+{% endblock %}

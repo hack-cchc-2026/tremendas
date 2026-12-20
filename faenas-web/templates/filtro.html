@@ -1,0 +1,62 @@
+<div class="row"><h2>Diagnóstico ambiental</h2><button type="button" onclick="document.getElementById('selector').toggleAttribute('open')">Filtrar evidencias · <span id="cantidadFiltro">{{inventario|length}}</span></button></div>
+<p>Incluye todos los períodos de la obra. {% if work.scale==scales[0] %}Revisa los permisos sectoriales y las normas ambientales relacionadas con las evidencias.{% else %}La resolución cargada se usa como referencia para contrastar las evidencias.{% endif %}</p>
+<details id="selector"><summary>Elegir archivos para el análisis</summary>
+<div class="row"><button class="secondary" onclick="marcar(true)">Todo</button><button class="secondary" onclick="marcar(false)">Ninguno</button><button class="secondary" onclick="marcar('foto')">Solo fotos</button><button class="secondary" onclick="marcar('doc')">Solo documentos</button></div>
+<div id="listaFiltro" style="max-height:280px;overflow:auto;margin:14px 0">
+{% for x in inventario %}<label><input type="checkbox" value="{{x.id}}" data-tipo="{{'foto' if x.filename.lower().endswith(imagenes) else 'doc'}}" checked>{{x.m}} · #{{x.id}} · {{x.filename}}</label>{% endfor %}
+</div><button onclick="aplicarFiltro()">Analizar selección</button></details>
+<div id="diagnostico"><p>Preparando evidencias…</p></div>
+<script>
+let seleccion=null, timerDiag, peticion, anterior=''
+const selector=document.getElementById('selector'),panelDiag=document.getElementById('diagnostico')
+function marcar(tipo){for(const e of selector.querySelectorAll('input'))e.checked=tipo===true||tipo===e.dataset.tipo}
+function aplicarFiltro(){
+ seleccion=[...selector.querySelectorAll('input:checked')].map(e=>e.value)
+ if(!seleccion.length){alert('Selecciona al menos un archivo.');return}
+ selector.open=false
+ anterior=''
+ location.hash='diagnostico'
+ cargarDiagnostico(true)
+}
+async function cargarDiagnostico(inicial=false){
+ clearTimeout(timerDiag)
+ peticion?.abort()
+ if(panelDiag.closest('section').hidden)return
+ const ac=peticion=new AbortController()
+ const url=new URL(location.href)
+ url.searchParams.set('diagnostics','obra')
+ if(seleccion)url.searchParams.set('incluir',seleccion.join(','))
+ try{
+  const r=await fetch(url,{signal:ac.signal})
+  if(!r.ok||r.redirected)throw Error()
+  const html=await r.text()
+  if(ac.signal.aborted)return
+  if(html!==anterior && (inicial||!window.getSelection().toString())){
+   const abiertos=new Set([...panelDiag.querySelectorAll('details[open]')].map(x=>x.id))
+   const temp=document.createElement('template')
+   temp.innerHTML=html
+   const nuevas=temp.content.querySelector('template')
+   if(nuevas){
+    const lista=document.getElementById('listaFiltro')
+    if(!selector.open && nuevas.content.querySelectorAll("input").length!==lista.querySelectorAll("input").length){
+     lista.replaceChildren(nuevas.content.cloneNode(true))
+     if(seleccion)for(const e of lista.querySelectorAll("input"))e.checked=seleccion.includes(e.value)
+     document.getElementById('cantidadFiltro').textContent=lista.querySelectorAll('input').length
+    }
+    nuevas.remove()
+   }
+   for(const d of temp.content.querySelectorAll('details'))d.open=abiertos.has(d.id)
+   panelDiag.replaceChildren(temp.content)
+   anterior=html
+  }
+  if(inicial&&/^#diag-\d+$/.test(location.hash)){
+   const item=document.getElementById(location.hash.slice(1))
+   if(item){item.open=true;item.scrollIntoView()}
+   else if(seleccion){seleccion=null;marcar(true);return cargarDiagnostico(true)}
+  }
+  timerDiag=setTimeout(cargarDiagnostico,panelDiag.querySelector('[data-pending]')?5500:20000)
+ }catch(e){
+  if(!ac.signal.aborted)panelDiag.innerHTML='<button onclick="anterior=\'\';cargarDiagnostico(true)">Reintentar diagnóstico</button>'
+ }
+}
+</script>

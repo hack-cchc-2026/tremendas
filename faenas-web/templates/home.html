@@ -1,0 +1,103 @@
+{% extends "base.html" %}{% block body %}
+{% if not session.mail %}
+<div class="grid" style="align-items:center;margin-top:2vh">
+<div class="logo-panel"><img src="/static/ecofaena.jpeg" alt="EcoFaena · Control ambiental y prevención · Agente de obra · CChC"></div>
+<form method="post">{{token()}}<div class="tag">Acceso a EcoFaena</div>
+<h2>{{'Crear cuenta' if registering else 'Iniciar sesión'}}</h2>
+<label>Correo electrónico<input type="email" name="mail" value="{{email}}" autocomplete="username" required></label>
+{% if registering %}
+{% include 'area.html' %}
+<label>Contraseña<input type="password" name="pwd" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+<label>Confirmar contraseña<input type="password" name="confirm" minlength="8" required autocomplete="new-password"></label>
+<small>Tu cuenta y tus faenas se guardan en este equipo.</small>
+<button>Crear cuenta</button>
+<a href="/">Ya tengo cuenta · Iniciar sesión</a>
+{% else %}
+<label>Contraseña<input type="password" name="pwd" required autocomplete="current-password" {% if email %}autofocus{% endif %}></label>
+<button>Iniciar sesión →</button>
+<a class="link" style="background:#e2f3ec;color:#115945;text-align:center" href="/registro">Crear cuenta</a>
+<a href="/movil">Acceso de obrero o capataz →</a>
+{% endif %}</form></div>
+{% else %}
+<div class="tag">{{profile.company or 'Mi espacio'}}{% if area %} · Empresa {{sizes[area.size]|lower}} · {{areas[area.area]}}{% endif %}</div><div class="row"><h1>Mis faenas</h1><a class="link" href="/alertas">Alertas preventivas · {{alert_count}}</a></div>
+<style>
+.danger{background:#fff0ed;color:#98291e;border:1px solid #f3c9c2}
+.danger:hover{background:#f9dbd5}
+dialog{width:min(450px,90vw);border:0;border-radius:18px;color:#173754;padding:28px}
+dialog::backdrop{background:#10283e88}
+#rcaBox label{display:block;margin:15px 0}
+</style>
+{% for p in projects %}<article><div class="row"><div><h2>{{p.name}}</h2>{{p.place}} · {{p.scale}} · {{'Permisos y normativa ambiental' if p.scale==scales[0] else (p.rca or 'Seguimiento ambiental')}}</div>
+<div class="row"><a class="link" href="/obra/{{p.id}}">Abrir carpeta →</a>
+<button class="danger" type="button" onclick="document.getElementById('delete-{{p.id}}').showModal()">Eliminar proyecto</button></div></div>
+<dialog id="delete-{{p.id}}"><h2>¿Eliminar {{p.name}}?</h2>
+<p>Se eliminarán permanentemente los documentos, tareas, registros y accesos de terreno de esta obra. Esta acción no se puede deshacer.</p>
+<form method="post" action="/obra/{{p.id}}/eliminar">{{token()}}<div class="row">
+<button type="button" class="secondary" autofocus onclick="this.closest('dialog').close()">Cancelar</button>
+<button class="danger" name="confirm" value="{{p.id}}">Sí, eliminar</button></div></form></dialog>
+</article>{% else %}<p>Registra tu primera obra para empezar a reunir evidencias.</p>{% endfor %}
+<form method="post" id="nueva" enctype="multipart/form-data">{{token()}}<h2>Registrar faena</h2>
+{% if area %}<p>Preseleccionamos la escala según tu área de trabajo. Puedes cambiarla para esta obra.</p>{% else %}<p>Completa tu área en el perfil de arriba a la derecha para recibir una sugerencia de escala.</p>{% endif %}
+<div class="grid">{% for scale in scales %}<label><figure id="art{{loop.index0}}"></figure><input type="radio" name="scale" value="{{scale}}" {{'checked' if scale==suggested}} required> {{scale}}</label>{% endfor %}</div>
+<div class="grid"><label>Nombre de la obra<input name="name" required></label><label>Comuna<input name="place" required></label></div>
+<div id="rcaBox" hidden>
+<label>Identificador de RCA, si corresponde<input name="rca" placeholder="Ej. RCA 123/2026"></label>
+<div class="grid">
+<label>Resolución de Calificación Ambiental (RCA)<input type="file" name="rca_file" accept=".pdf,.docx,.txt"><small>Se analizará en Plazos y carta Gantt.</small></label>
+<label>Declaración de Impacto Ambiental (DIA)<input type="file" name="dia_file" accept=".pdf,.docx,.txt"><small>Se guardará en Documentos para revisión.</small></label>
+</div>
+<small>Archivos opcionales · PDF, DOCX o TXT. Para el análisis automático se necesita texto legible.</small>
+<small>Sube la resolución para obtener los controles de tu obra. Revisa las obligaciones extraídas antes de utilizarlas.</small>
+</div>
+<div id="sectorBox" hidden>
+<h3>Permisos y registros sectoriales</h3>
+<p>Adjunta los documentos disponibles. EcoFaena revisará cada archivo en la categoría indicada. Puedes completar los pendientes después.</p>
+{% for key,label in [('0-0','Permiso de edificación'),('0-4','RETC · Comprobante de declaración'),('0-1','Permiso municipal')] %}
+<label style="display:block;margin-top:14px">{{label}}<input type="file" multiple name="{{key}}" accept=".pdf,.docx,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"></label>
+{% endfor %}
+<small>Los escaneos sin texto y las fotografías requieren revisión manual.</small>
+</div>
+<button>Crear carpeta de faena →</button></form>
+<script>
+{
+ const form=document.getElementById('nueva')
+ function updateScale(){
+  const chosen=form.elements.scale.value
+  for(const [id,scale] of [['sectorBox',{{scales[0]|tojson}}],['rcaBox',{{scales[1]|tojson}}]]){
+   const box=document.getElementById(id)
+   box.hidden=chosen!==scale
+   box.querySelectorAll('input').forEach(input=>input.disabled=box.hidden)
+  }
+ }
+ form.addEventListener('change',updateScale)
+ window.addEventListener('pageshow',updateScale)
+ updateScale()
+}
+</script>
+{% endif %}
+<script>
+function scene(big){
+ const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+ const block=(x,y,w,d,h,rows=0)=>`<g transform="translate(${x} ${y})">
+ <g transform="skewY(25)"><rect y="-${h}" width="${w}" height="${h}" fill="#fffef2"/>
+ ${repeat(rows,i=>`<path d="M5 ${-h+9+i*18}h${w-10}" stroke="#26796b" stroke-width="9" stroke-dasharray="9 4"/>`)}</g>
+ <g transform="translate(${w} ${w*.466}) skewY(-25)"><rect y="-${h}" width="${d}" height="${h}" fill="#63ac95"/>
+ ${repeat(rows,i=>`<path d="M5 ${-h+9+i*18}h${d-10}" stroke="#124e46" stroke-width="9" stroke-dasharray="9 4"/>`)}</g>
+ <path fill="#b1decb" d="M0 ${-h}l${w} ${w*.466} ${d} ${-d*.466} -${w} ${-w*.466}Z"/></g>`
+ const tree=(x,y)=>`<path d="M${x} ${y}v-18" stroke-width="3"/><ellipse cx="${x}" cy="${y-22}" rx="9" ry="17" fill="#258968"/>`
+ return `<svg aria-hidden="true" viewBox="0 0 480 204" stroke="#164e43" stroke-width="1" stroke-linejoin="round">
+ <g opacity=".09">${repeat(24,i=>`<path d="M${i*40-460} 0l440 204m-440 0 440-204"/>`)}</g>
+ <path fill="#8cbe9d" d="M60 128 230 51 417 128 247 199Z"/>
+ <path fill="#e9e8d2" d="M70 126 230 55 405 126 245 192Z"/>
+ ${tree(108,119)}${tree(127,111)}${tree(376,126)}
+ ${big?block(215,98,82,53,73,3)+block(232,32,26,18,22)+block(139,123,74,57,44,1)+block(223,149,62,75,49,2)+repeat(3,i=>block(232+i*14,98+i*6,8,62,5)):block(152,119,95,81,58,2)+block(175,55,56,42,9)+block(249,155,31,59,27,1)}
+ <g transform="translate(${big?337:302} 0)" fill="#ffc461">
+ <path d="M0 122V25H8V122Z M-116 37V29H45V37Z M-99 29 4 9 39 29 M4 9V29 M-89 37V70" fill="none"/>
+ <path d="M0 122V25H8V122Z M-116 37V29H45V37Z M25 37h18v12H25Z M-89 66l4 5-4 5-4-5Z"/>
+ ${repeat(8,i=>`<path d="M0 ${38+i*10}l8 10"/>`)}${repeat(16,i=>`<path d="M${-115+i*10} 37l5-8 5 8" fill="none"/>`)}</g>
+ ${block(133,147,34,17,12)}${tree(177,165)}${tree(350,145)}
+ </svg>`
+}
+
+for(const fig of document.querySelectorAll('figure'))fig.innerHTML=scene(fig.id!=='art0')
+</script>{% endblock %}

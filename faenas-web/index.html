@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es-CL">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EcoFaena · Control ambiental y prevención</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f8f5;color:#1c365b;font:16px/1.5 "Segoe UI",sans-serif}
+header,nav,.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{background:#073c33;color:white;padding:19px 6%}
+.brand{font-weight:750;letter-spacing:2px;font-size:18px}
+header small{color:#c5e5db}
+main{width:min(1020px,90%);margin:clamp(32px,6vh,76px) auto}
+nav,.tag{font-size:12px;letter-spacing:1.5px;font-weight:700;color:#14745e;text-transform:uppercase}
+nav{justify-content:start}
+nav i{height:4px;width:45px;border-radius:3px;background:#d3e1db}
+nav i:first-child,nav.active i{background:#0b896b}
+h1{font-size:clamp(32px,4vw,48px);letter-spacing:-1.7px;line-height:1.1;margin:18px 0 12px}
+p{margin:0;color:#516862}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:32px 0 24px}
+article,form{background:white;border:1px solid #dce6df;border-radius:20px;overflow:hidden;box-shadow:0 6px 20px #1c365b06}
+article{display:flex;flex-direction:column}
+article:hover{border-color:#65ac97}
+figure{margin:0;background:#d7f1e6;position:relative}
+article+article figure{background:#f7eaca}
+figure svg{width:100%;display:block}
+.content,form{padding:26px 30px;display:flex;flex-direction:column;flex:1}
+h2{font-size:25px;letter-spacing:-.7px;margin:0 0 9px;line-height:1.22}
+.content p{flex:1}
+button,input,select{font:inherit;border-radius:10px;padding:13px 16px}
+button{border:0;cursor:pointer;background:#27783d;color:white;font-weight:600;margin-top:24px}
+button:hover{background:#1c365b}
+button span{font-size:24px;line-height:1}
+aside{font-size:14px;color:#506861;display:flex;gap:10px;align-items:baseline}
+a{color:#006a52}
+form{margin:26px 0;gap:16px}
+input,select{width:100%;border:1px solid #b9cec7;color:inherit;background:white;margin-top:6px}
+form .grid{margin:0}
+summary,label{font-weight:600}
+summary{cursor:pointer;padding:12px 0}
+details{border-top:1px solid #dce6df}
+details label{display:block;font-weight:400;padding:6px 0}
+input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 10px 0 0;accent-color:#00795e}
+.back{background:transparent;color:#27783d;padding-left:0}
+.back:hover{background:#edf6f2}
+@media(max-width:740px){.grid{grid-template-columns:1fr;gap:18px}.content,form{padding:21px}header small{font-size:11px}.brand{font-size:14px}.row{flex-wrap:wrap}h2{font-size:23px}}
+header{background:#fff;color:#1c365b;border-bottom:1px solid #dce6e0;padding:12px 6%}
+header small{color:#425771;font-size:15px}
+.brand{letter-spacing:-1px;font-size:26px;gap:8px}
+.brand b{color:#369443}
+.shield{width:42px;height:49px;overflow:hidden;display:block}
+.shield img{display:block;width:138px;max-width:none;max-height:none;transform:translate(-48px,-32px);mix-blend-mode:multiply}
+.logo-panel{width:min(100%,440px);aspect-ratio:1;overflow:hidden;margin:auto}
+.logo-panel img{width:166%;max-width:none;max-height:none;display:block;transform:translate(-20%,-20%);mix-blend-mode:multiply}
+body{background:#f5f7fa}
+.tag{color:#24753a}
+</style>
+<header><div class="brand"><span class="shield"><img src="static/ecofaena.jpeg" alt=""></span><span><b>Eco</b>Faena</span></div><small>Control ambiental y prevención</small></header>
+<main>
+<article style="padding:20px;margin-bottom:30px"><a href="http://127.0.0.1:5076/">Abrir aplicación de prevencionistas →</a><small>Inicia primero python faenas-web/app.py desde la carpeta del proyecto. El formulario de abajo es la maqueta inicial sin almacenamiento.</small></article>
+<nav><i></i><i></i><span id="step">Paso 1 de 2</span></nav>
+<section id="home">
+<h1>¿Qué tipo de faena vas a gestionar?</h1>
+<p>Elige la escala del proyecto para ordenar los documentos que vas a revisar.</p>
+<div class="grid" id="cards"></div>
+<aside><b>ⓘ</b><div>La escala orienta la revisión. Los permisos y el ingreso al SEIA dependen de las características del proyecto. <a href="https://www.sea.gob.cl/que-es-el-seia-0" target="_blank" rel="noopener">Consultar al SEA ↗</a></div></aside>
+</section>
+<section id="file" hidden>
+<h1 tabindex="-1" id="heading"></h1>
+<p>Registra los antecedentes disponibles. Marcar un documento indica que lo tienes, sin validar su vigencia ni su obligatoriedad.</p>
+<form id="record">
+<div class="grid"><label>Nombre de la faena<input required name="obra" placeholder="Ej. Edificio Los Robles" pattern=".*\S.*"></label><label>Comuna<input required name="comuna" placeholder="Ej. Santiago" pattern=".*\S.*"></label></div>
+<label>Situación ante el Sistema de Evaluación de Impacto Ambiental (SEIA)
+<select name="seia"><option>Por determinar</option><option>Sin ingreso al SEIA</option><option>En evaluación</option><option>Con RCA favorable</option><option>Con RCA desfavorable</option></select></label>
+<div id="groups"></div>
+<div class="row"><button class="back" type="button" id="back">← Cambiar escala</button><button>Descargar ficha <span>↓</span></button></div>
+<small>La ficha se descarga en texto. Los cambios se conservan solo mientras esta página siga abierta.</small>
+</form>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const profiles=['Faenas de pequeña y mediana escala','Faenas de gran escala industrial']
+const groups=[
+ ['Permisos y registros sectoriales','Permiso de edificación de la Dirección de Obras Municipales','Otros permisos municipales','Autorización sanitaria de la SEREMI de Salud','Actualización de la autorización sanitaria','Otros permisos sectoriales','Constancias de declaración en el Registro de Emisiones y Transferencias de Contaminantes (RETC)'],
+ ['Evaluación ambiental','Declaración de Impacto Ambiental (DIA)','Estudio de Impacto Ambiental (EIA)','Resolución de Calificación Ambiental (RCA)','Registro de compromisos y seguimiento ambiental']]
+function scene(big){
+ const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+ const block=(x,y,w,d,h,rows=0)=>`<g transform="translate(${x} ${y})">
+ <g transform="skewY(25)"><rect y="-${h}" width="${w}" height="${h}" fill="#fffef2"/>
+ ${repeat(rows,i=>`<path d="M5 ${-h+9+i*18}h${w-10}" stroke="#26796b" stroke-width="9" stroke-dasharray="9 4"/>`)}</g>
+ <g transform="translate(${w} ${w*.466}) skewY(-25)"><rect y="-${h}" width="${d}" height="${h}" fill="#63ac95"/>
+ ${repeat(rows,i=>`<path d="M5 ${-h+9+i*18}h${d-10}" stroke="#124e46" stroke-width="9" stroke-dasharray="9 4"/>`)}</g>
+ <path fill="#b1decb" d="M0 ${-h}l${w} ${w*.466} ${d} ${-d*.466} -${w} ${-w*.466}Z"/></g>`
+ const tree=(x,y)=>`<path d="M${x} ${y}v-18" stroke-width="3"/><ellipse cx="${x}" cy="${y-22}" rx="9" ry="17" fill="#258968"/>`
+ return `<svg aria-hidden="true" viewBox="0 0 480 204" stroke="#164e43" stroke-width="1" stroke-linejoin="round">
+ <g opacity=".09">${repeat(24,i=>`<path d="M${i*40-460} 0l440 204m-440 0 440-204"/>`)}</g>
+ <path fill="#8cbe9d" d="M60 128 230 51 417 128 247 199Z"/>
+ <path fill="#e9e8d2" d="M70 126 230 55 405 126 245 192Z"/>
+ ${tree(108,119)}${tree(127,111)}${tree(376,126)}
+ ${big?block(215,98,82,53,73,3)+block(232,32,26,18,22)+block(139,123,74,57,44,1)+block(223,149,62,75,49,2)+repeat(3,i=>block(232+i*14,98+i*6,8,62,5)):block(152,119,95,81,58,2)+block(175,55,56,42,9)+block(249,155,31,59,27,1)}
+ <g transform="translate(${big?337:302} 0)" fill="#ffc461">
+ <path d="M0 122V25H8V122Z M-116 37V29H45V37Z M-99 29 4 9 39 29 M4 9V29 M-89 37V70" fill="none"/>
+ <path d="M0 122V25H8V122Z M-116 37V29H45V37Z M25 37h18v12H25Z M-89 66l4 5-4 5-4-5Z"/>
+ ${repeat(8,i=>`<path d="M0 ${38+i*10}l8 10"/>`)}${repeat(16,i=>`<path d="M${-115+i*10} 37l5-8 5 8" fill="none"/>`)}</g>
+ ${block(133,147,34,17,12)}${tree(177,165)}${tree(350,145)}
+ </svg>`
+}
+profiles.forEach((name,i)=>{
+ const card=document.createElement('article')
+ card.innerHTML=`<figure>${scene(i)}</figure><div class="content"><h2>${name}</h2><p>${i?'Comienza por la evaluación ambiental, la RCA y los compromisos de seguimiento.':'Comienza por los permisos municipales, la autorización sanitaria y las declaraciones en el RETC.'}</p><button>Seleccionar faena <span>→</span></button></div>`
+ card.querySelector('button').onclick=()=>openFile(i)
+ el('cards').append(card)
+})
+let current=0
+const drafts=[{},{}]
+function capture(){
+ drafts[current]=Object.fromEntries(new FormData(el('record')))
+ return drafts[current]
+}
+function switchPage(edit){
+ el('home').hidden=edit
+ el('file').hidden=!edit
+ el('step').textContent=edit?'Paso 2 de 2':'Paso 1 de 2'
+ el('step').parentElement.classList.toggle('active',edit)
+ if(edit)el('heading').focus()
+ else el('cards').querySelectorAll('button')[current].focus()
+ window.scrollTo(0,0)
+}
+function openFile(i){
+ current=i
+ el('record').reset()
+ el('heading').textContent=profiles[i]
+ el('groups').innerHTML=[i,1-i].map((k,n)=>`<details ${n?'':'open'}><summary>${groups[k][0]}</summary>${groups[k].slice(1).map(item=>`<label><input type="checkbox" name="${item}">${item}</label>`).join('')}</details>`).join('')
+ for(const [key,value] of Object.entries(drafts[i])){
+ const field=el('record').elements.namedItem(key)
+ if(field.type==='checkbox')field.checked=true
+ else field.value=value
+ }
+ switchPage(true)
+}
+el('back').onclick=()=>{capture();switchPage(false)}
+el('record').onsubmit=e=>{
+ e.preventDefault()
+ const {obra,comuna,seia,...docs}=capture()
+ const lines=[profiles[current],obra,comuna,'SEIA · '+seia,'','Antecedentes declarados disponibles, sin validar',...Object.keys(docs).map(x=>'• '+x)]
+ if(!Object.keys(docs).length)lines.push('Sin documentos marcados')
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}))
+ link.download='ficha-faena.txt'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+}
+</script>
+</html>

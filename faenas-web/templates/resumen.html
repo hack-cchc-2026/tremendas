@@ -1,0 +1,71 @@
+<style>
+.audit{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.audit article{margin:0;border-left:5px solid #e2ad4f}
+.audit article.urgent{border-color:#b94835}
+.audit p{margin:8px 0}
+.audit h3{line-height:1.2}
+.audit .more{display:none}
+.audit.all .more{display:flex}
+.topic{padding:10px 2px}
+.topic summary{font-size:18px;color:#1c365b}
+.topic details summary{font-size:15px}
+textarea{display:block;width:100%;border-radius:10px;padding:12px;border:1px solid #b9cec7;font:inherit}
+@media print{.audit .more{display:flex}.audit{display:block}}
+</style>
+<h2 id="matriz">Controles e inspección</h2>
+<p>Revisión preliminar de {{files|length}} archivos y {{moves|length}} movimientos de {{m}}. Los respaldos pendientes indican qué revisar, sin acreditar infracciones.</p>
+{% if findings %}
+<h3>{{findings|length}} puntos por revisar · {{findings|selectattr("level","equalto","Posible incumplimiento")|list|length}} posibles incumplimientos declarados</h3>
+{% if rank=='pending' %}<p>El modelo local está ordenando las prioridades. {% if not export %}<a href="" onclick="location.reload();return false">Actualizar</a>{% endif %}</p>
+{% elif rank=='offline' %}<p>Priorización por reglas. El modelo local no devolvió un orden válido.</p>
+{% else %}<small>Qwen priorizó hasta tres puntos entre los primeros 25 hallazgos. Las referencias provienen de las reglas de revisión.</small>{% endif %}
+{% if question %}<div class="notice"><b>Pregunta sugerida por IA</b> · {{question}}</div>{% endif %}
+<div class="audit {{'all' if export}}">
+{% for h in findings %}
+<article class="{{'urgent' if h.level=='Posible incumplimiento'}} {{'more' if loop.index>3}}">
+<div class="tag">{{h.level}}</div><h3>{{h.title}}</h3><p>{{h.why}}</p>
+<b>Qué hacer</b><p>{{h.step}}</p>
+{% if not export %}<a href="{{url_for('workspace',section='tareas',p=work.id,title=h.title+' · '+h.why[:140])}}">Crear tarea →</a>{% endif %}
+{% if h.url %}<a href="{{h.url}}" target="_blank" rel="noopener">{{h.src}} ↗</a>{% elif h.src %}<small>{{h.src}}</small>{% endif %}
+</article>{% endfor %}</div>
+{% if findings|length>3 and not export %}<button class="secondary" onclick="this.previousElementSibling.classList.add('all');this.hidden=true">Ver los {{findings|length}} puntos</button>{% endif %}
+{% else %}<article><h3>Sin alertas en los controles evaluados</h3><p>Completa la revisión de terreno y verifica qué permisos corresponden. Los controles cubren traslado de escombros, gestores, almacenamiento, documentación y diferencias de cantidades.</p></article>{% endif %}
+{% if not export %}
+<details id="terreno"><summary>Revisión de terreno · {{'Editar respuestas' if answers else 'Completar datos'}}</summary>
+<form method="post">{{token()}}
+<p>Responde según lo observado durante el mes. Si hay varias situaciones, registra las excepciones en las notas.</p>
+<div class="grid">
+{% for key,q in questions.items() %}
+{% if key=='piles' %}<h3 style="grid-column:1/-1">Controles de ejemplo del Proyecto A · Confirma si aplican a tu obra</h3>{% endif %}
+<label>{{q}}<select name="{{key}}">{% for value in ['Sin verificar','Sí','No','No aplica'] %}<option {{'selected' if answers.get(key)==value}}>{{value}}</option>{% endfor %}</select></label>
+{% endfor %}
+<h3 style="grid-column:1/-1">Inventario y seguimiento</h3>
+<label>Ingreso del lote más antiguo de residuos peligrosos aún almacenado<input type="date" name="start" value="{{answers.get('start','')}}"></label>
+<label>Tóxicos agudos generados en {{m[:4]}} (kg)<input type="number" min="0" step="0.000001" name="acute" placeholder="Sin datos" value="{{answers.get('acute','')}}"></label>
+<label>Otros residuos peligrosos generados en {{m[:4]}} (toneladas)<input type="number" min="0" step="0.000001" name="other" placeholder="Sin datos" value="{{answers.get('other','')}}"></label>
+<label>Etapa de la obra<input name="phase" value="{{answers.get('phase','')}}" placeholder="Ej. Excavación"></label>
+<label>Responsable de la revisión<input name="responsible" value="{{answers.get('responsible',session.mail)}}"></label>
+<label>Fecha de seguimiento<input type="date" name="due" value="{{answers.get('due','')}}"></label>
+</div>
+<label>Observaciones y acciones acordadas<textarea name="notes" rows="3" maxlength="2000">{{answers.get('notes','')}}</textarea></label>
+<button name="action" value="inspection">Guardar y actualizar resumen</button>
+</form></details>
+{% endif %}
+{% if answers %}
+<article><h3>{{answers.phase}} · {{answers.responsible}}</h3>
+<p>{{answers.notes}}</p>{% if answers.due %}<p>Seguimiento · {{answers.due}}</p>{% endif %}
+<small>{{questions|length - (answers.values()|select('equalto','Sin verificar')|list|length)}} de {{questions|length}} preguntas respondidas o marcadas como no aplicables</small></article>
+{% endif %}
+<article><h3>Respaldos por tema</h3>
+<p>Abre solo el tema que necesitas consultar.</p>
+{% for group,items in groups.items() %}
+{% set tally=namespace(total=0,done=0) %}
+{% for r in items %}{% for t in r['items'] %}{% set tally.total=tally.total+1 %}{% if status(r.id|string ~ '-' ~ loop.index0)=='Adjunto' %}{% set tally.done=tally.done+1 %}{% endif %}{% endfor %}{% endfor %}
+<details class="topic"><summary>{{group}} · {{tally.done}} de {{tally.total}} adjuntos</summary>
+{% for r in items %}
+<details><summary>{{r.title|capitalize}}</summary><small>{{r.ref}}</small><p>{{r.desc}}</p>
+{% for t in r['items'] %}{% set key=r.id|string ~ '-' ~ loop.index0 %}
+<p><b>{{status(key)}}</b> · {{t}} {% for x in files if x.confirmed and key in x.links and not x.field.alert %}<a href="{{'/bandeja/'~work.id~'#f'~x.id if x.field else '#archivo-'~x.id}}">#{{x.id}}</a>{% endfor %}</p>
+{% else %}<p>Revisa la fuente para identificar si se requiere evidencia.</p>{% endfor %}
+</details>{% endfor %}</details>{% endfor %}
+</article>
